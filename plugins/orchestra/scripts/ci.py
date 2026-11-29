@@ -32,6 +32,13 @@ def load(root):
         return None, None, '.orchestra/ci.json is missing or invalid: need stages:[{name, cmd, kind: %s, requires?}], setup?:[cmd]' % '|'.join(KINDS)
 
 
+def header(root):
+    """The identity fields every run line starts with."""
+    return {'ts': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'head': git('rev-parse', 'HEAD', cwd=root),
+            'tree': git('rev-parse', 'HEAD^{tree}', cwd=root), 'dirty': bool(git('status', '--porcelain', cwd=root)),
+            'base_tip': next((r for r in (git('rev-parse', '--verify', '-q', b, cwd=root) for b in ('origin/HEAD', 'origin/main', 'origin/master', 'main', 'master')) if r), None)}
+
+
 def met(requires, root):
     return not requires or (root / requires).exists() or shutil.which(requires) is not None
 
@@ -80,9 +87,9 @@ def execute(jobs, root, logs):
 
 
 def run(args):
-    unknown = [a for a in args if a not in ('--select', '--full')]
-    if unknown or {'--select', '--full'} <= set(args):
-        print('usage: ci.py run [--select|--full]', file=sys.stderr)
+    unknown = [a for a in args if a not in ('--select', '--full', '--remote')]
+    if unknown or {'--select', '--full'} <= set(args) or ('--remote' in args and '--full' not in args):
+        print('usage: ci.py run [--select|--full] | ci.py run --full --remote', file=sys.stderr)
         return 2
     root = git('rev-parse', '--show-toplevel', cwd='.')
     if not root:
@@ -95,6 +102,9 @@ def run(args):
         return 2
     common = Path(root, git('rev-parse', '--git-common-dir', cwd=root)).resolve() / 'orchestra/ci'
     common.mkdir(parents=True, exist_ok=True)
+    if '--remote' in args:
+        import ci_shard
+        return ci_shard.run(root, common, lambda: header(root))
     branch = (git('branch', '--show-current', cwd=root) or 'HEAD').replace('/', '_')
     pidfile = common / (branch + '.pid')
     t_start = time.time()
@@ -149,10 +159,7 @@ def run(args):
         code, outcome = 75, 'infra'
     else:
         code, outcome = 0, 'green'
-    line = {'ts': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), 'head': git('rev-parse', 'HEAD', cwd=root),
-            'tree': git('rev-parse', 'HEAD^{tree}', cwd=root),
-            'base_tip': next((r for r in (git('rev-parse', '--verify', '-q', b, cwd=root) for b in ('origin/HEAD', 'origin/main', 'origin/master', 'main', 'master')) if r), None),
-            'mode': 'local', 'kind': kind, 'dirty': bool(git('status', '--porcelain', cwd=root)), 'skipped': skipped,
+    line = {**header(root), 'mode': 'local', 'kind': kind, 'skipped': skipped,
             'exit': code, 'outcome': outcome, 'wait_s': round(wait_s, 2), 'setup_s': round(setup_s, 2), 'run_s': round(run_s, 2),
             'total_s': round(time.time() - t_start, 2), 'split': True, 'selected': selected, 'cost_usd': None,
             'stages': {n: {'s': v[1], 'exit': v[0]} for n, v in results.items()}}

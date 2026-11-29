@@ -2,6 +2,7 @@
 
 ```
 python3 <plugin>/scripts/ci.py run --full                      # run every stage
+python3 <plugin>/scripts/ci.py run --full --remote             # tests on a remote runner (see below)
 python3 <plugin>/scripts/ci.py verify                          # coming in this release
 python3 <plugin>/scripts/ci.py verify --merge --pr N           # coming in this release
 ```
@@ -37,4 +38,17 @@ Any other subcommand `x` runs `ci_x.main(args)` from the same folder; with no su
 
 ## Remote runner
 
-A remote runner wrapper, named by the environment variable `ORCHESTRA_BOAT_TEST`, may come later. It is optional and never shipped; everything above works without it.
+`ci.py run --full --remote` runs the test stage on a remote runner (for example a cloud VM runner) instead of this machine. It is optional and never shipped: you supply the runner command in the environment variable `ORCHESTRA_REMOTE_RUNNER`. With the variable unset the run exits 2 with `BLOCKED: ORCHESTRA_REMOTE_RUNNER is not set`; it never falls back to a local run. `--remote` needs `--full` and runs only the `tests` block below, not the `stages`.
+
+Each shard is one call: `$ORCHESTRA_REMOTE_RUNNER -- sh -c CMD`, where `CMD` is the test command for that shard's files. The runner's exit code is the shard's verdict. It may print `orchestra-time <file> <seconds>` lines on stdout, and `orchestra-phase ready <epoch>` then `orchestra-phase run <epoch>` lines on stderr; they fill the per-file timings and `wait_s`, `setup_s`, `run_s` (without both markers `split` is false).
+
+```json
+{"tests": {"cmd": "python3 -m unittest {files}", "inventory": ["tests/test_*.py"], "shards": {"max": 6}}}
+```
+
+- `inventory` is a list of globs from the repo root; `{files}` in `cmd` is replaced by the shard's files. A `cmd` containing `unittest` runs once per file.
+- Files are packed into at most `shards.max` shards (default 6), heaviest first, by the timings in `<git common dir>/orchestra/ci/timings.json` when present, else by file count.
+- Before running, the shards must together hold every inventory file exactly once. The run line gets `shards: {planned, ran, union_ok}`; `union_ok` false means exit 1 and nothing runs.
+- Wrapper starts are at least 6 seconds apart (`ORCHESTRA_SHARD_GAP_S` overrides, for tests).
+- A wrapper exit 75 (infrastructure) is retried once for that shard and the line gets `retried_infra: true`. A second 75 makes the run exit 75, unless another shard failed a test: then 1. Nothing else is retried.
+- Each green run records per-file seconds in `timings.json` as the median of the last 3 samples (`{file: {samples, median}}`); without `orchestra-time` lines the shard's wall time is split evenly across its files.
