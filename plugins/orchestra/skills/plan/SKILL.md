@@ -8,6 +8,7 @@ description: "Rules for the planner: a short spec, a product options note, a typ
 - Read the code first. Use the project's glossary terms and respect decision records in the area. A concept the glossary lacks is invented language to reconsider or a gap to note; a plan that contradicts a decision record says so by name and why it is worth reopening. When no glossary or record exists, go on without comment.
 - You have no channel to the owner. Return, in your report, the questions that change the architecture, all at once, each with your recommended answer; a question that depends on another waits. Work on what they do not block.
 - An open decision blocks only the work that depends on it. Say which work.
+- When the plan or brief lists inputs as `from: path@sha`, run `python3 <plugin>/scripts/fresh.py FILE` before you build: exit 1 names the stale ones; reread those.
 - Name shared resources beyond files: port, database, fixture, lockfile, build output. Units that share one run in order.
 - Check each producer and consumer pair: unit B that reads unit A's output needs the same shape. Check the graph for cycles.
 - Put the thinnest end-to-end slice first. Do prefactoring and removals before the slices that build on them.

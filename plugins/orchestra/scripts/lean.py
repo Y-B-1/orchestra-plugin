@@ -274,9 +274,11 @@ def goal_missing(cwd, session, asks):
         missing.append('uncommitted changes')
     if not commits_ahead(cwd, text):
         return missing
+    import gate, review_proof  # loaded only here
     if not REVIEWED.search(text):
         missing.append('no independent review recorded: when it is clean, add "- [x] review: clean" to the ledger')
-    import gate  # loaded only here
+    elif (why := review_proof.unproven(cwd, session, text)):
+        missing.append(why)
     missing += gate.missing(cwd)
     if not git('remote', cwd=cwd):
         return missing
