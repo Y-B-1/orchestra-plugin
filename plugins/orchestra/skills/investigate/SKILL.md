@@ -1,6 +1,6 @@
 ---
 name: investigate
-description: "Gives investigation rules by question type: files per ask, how, why from git history, or research against primary sources. Load when you are an investigator or the main session answers a how, where, why or docs question. Not for builders (cleanup may load why mode) or a bug's cause (use diagnose)."
+description: "Gives investigation rules by question type: files per ask, how with a placement answer, why from git history, or research against primary sources. Load when you are an investigator or the main session answers a how, where, why or docs question. Not for builders (cleanup may load why mode) or a bug's cause (use diagnose)."
 ---
 # Investigate
 

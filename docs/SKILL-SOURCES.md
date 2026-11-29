@@ -286,4 +286,4 @@ Three skills are copied byte for byte into `plugins/orchestra/skills/` and load 
 | `untangle-codebase` | https://github.com/caldoai/skills, `skills/untangle-codebase/SKILL.md` | d5b68dace378219890d821adb3685538e2c69b04 | MIT (Maze) |
 | `prune-tests` | https://github.com/caldoai/skills, `skills/prune-tests/SKILL.md` | d5b68dace378219890d821adb3685538e2c69b04 | MIT (Maze) |
 
-`untangle-codebase` sets `disable-model-invocation: true`: only the owner starts it. The four `*.cjs` files of `security-audit` exceed the 500-line budget and are listed in `.orchestra/budget-waivers`.
+`untangle-codebase` sets `disable-model-invocation: true`: only the owner starts it. `prune-tests` stays model-invocable upstream and its file is not edited; Orchestra gates it instead: the `orchestra:test-quality` routing row comes first and holds the deletion rule. The four `*.cjs` files of `security-audit` exceed the 500-line budget and are listed in `.orchestra/budget-waivers`.

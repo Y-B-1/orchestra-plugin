@@ -1,6 +1,6 @@
 ---
 name: decide
-description: "Settles an open choice, interviews the owner, keeps the glossary and decision records. Load when two asks contradict, an ask has two product shapes, an owner suggestion would break existing behavior, the owner asks to be grilled, or a term or interface needs a name. Not for choices the ask settles."
+description: "Settles an open choice, interviews the owner, keeps the glossary and decision records. Load when two asks contradict, an ask has two product shapes, an owner suggestion would break existing behavior, the owner asks to be grilled, wants a prototype or a questionnaire, or a term or interface needs a name. Not for choices the ask settles."
 ---
 # Decide an open choice
 
