@@ -10,7 +10,7 @@
     {"name": "validate-marketplace", "cmd": "claude plugin validate --strict .", "kind": "lint", "requires": "claude"},
     {"name": "doctor", "cmd": "python3.11 plugins/orchestra/scripts/ci.py doctor", "kind": "lint", "requires": "ruff"},
     {"name": "ratchet", "cmd": "python3.11 plugins/orchestra/scripts/ci.py ratchet", "kind": "lint", "requires": "python3.11"},
-    {"name": "budget", "cmd": "python3.11 plugins/orchestra/scripts/ci.py budget --ratchet main", "kind": "lint", "requires": ".orchestra/ci-budgets.json"},
+    {"name": "budget", "cmd": "if [ -f .orchestra/ci-budgets.json ]; then python3.11 plugins/orchestra/scripts/ci.py budget --ratchet main; else echo \"no budgets file yet: calibrating, nothing to ratchet\"; fi", "kind": "lint"},
     {"name": "canary", "cmd": "python3.11 plugins/orchestra/scripts/ci.py canary", "kind": "test", "requires": "python3.11"}
   ]
 }
