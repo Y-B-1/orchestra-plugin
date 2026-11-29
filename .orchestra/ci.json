@@ -1,0 +1,11 @@
+{
+  "setup": [],
+  "stages": [
+    {"name": "unittest-3.11", "cmd": "python3.11 -m unittest discover -s tests -p 'test_*.py'", "kind": "test", "requires": "python3.11"},
+    {"name": "unittest-3.13", "cmd": "python3.13 -m unittest discover -s tests -p 'test_*.py'", "kind": "test", "requires": "python3.13"},
+    {"name": "hooks-json", "cmd": "python3.11 -m json.tool plugins/orchestra/hooks/hooks.json", "kind": "lint", "requires": "python3.11"},
+    {"name": "typecheck", "cmd": "node_modules/.bin/tsrs --noEmit", "kind": "typecheck", "requires": "node_modules/.bin/tsrs"},
+    {"name": "validate-plugin", "cmd": "claude plugin validate --strict plugins/orchestra", "kind": "lint", "requires": "claude"},
+    {"name": "validate-marketplace", "cmd": "claude plugin validate --strict .", "kind": "lint", "requires": "claude"}
+  ]
+}
