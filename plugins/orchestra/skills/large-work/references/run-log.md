@@ -15,6 +15,7 @@ Show the framing once and get one checkpoint before a multi-hour run. In a /goal
 
 ## Loop per unit
 Each unit is an experiment: state the hypothesis, make the smallest change, measure against the predicate on the real artifact. Keep it if it advanced, revert it if not.
+- A retry starts fresh with the predicate, the kept commits and the log rows, never the failed transcript or an error dump.
 - Inspect the artifact, never a self-report. When a check passes too easily, suspect the observation method before the system.
 - A verdict is VERIFIED, NOT VERIFIED or INCONCLUSIVE. Inconclusive is not a pass. Never hide a negative.
 - If a worker games the gate, reset and harden the contract. If the gate is wrong, fix it in its own change.

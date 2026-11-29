@@ -311,6 +311,10 @@ class ReviewLoopTest(unittest.TestCase):
         for path in sorted((PLUGIN / 'agents').glob('*.md')):
             self.assertIn('Load no other skill', path.read_text(), path.name)
 
+    def test_the_builder_returns_the_fields_the_coordinator_reads(self):
+        fields = lambda path: re.search(r'\{done[^}]*\}', path.read_text()).group(0)
+        self.assertEqual(fields(PLUGIN / 'skills/orchestra/SKILL.md'), fields(PLUGIN / 'agents/builder.md'))
+
     def test_no_file_states_a_review_round_cap_other_than_three(self):
         files = list((PLUGIN / 'skills').rglob('*.md')) + list((PLUGIN / 'agents').glob('*.md'))
         words = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'a third': 3, 'third': 3}

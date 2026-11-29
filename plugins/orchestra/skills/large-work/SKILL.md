@@ -1,6 +1,6 @@
 ---
 name: large-work
-description: "Gives a way to size, split, hand off and prove work too big for one builder. Load when an ask needs more than about 20 minutes of one builder's work, has open unknowns, runs long or overnight, the context nears its limit, or the owner asks to triage issues or PRs, compare candidate designs or write a handoff. Not for prompts that are long but made of small asks."
+description: "Sizes, splits, hands off and proves work too big for one builder. Load when an ask needs over about 20 minutes of one builder, has open unknowns, runs overnight, the context nears its limit, or the owner asks to triage, compare designs or write a handoff. Not for long prompts of small asks."
 ---
 # Large or uncertain work
 
