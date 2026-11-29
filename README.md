@@ -83,7 +83,7 @@ Context you pay for in every session comes from a short list: the system prompt,
 
 - `/context` shows the breakdown for the current session; `/context all` expands each item. It also warns about context-heavy tools and memory bloat.
 - `/skills` lists skills; press `t` to sort them by token count.
-- `claude plugin details <plugin>` prints a plugin's always-on tokens. Orchestra's always-on cost is seventeen skill descriptions, twelve agent descriptions, one command description and a two-line session-start note. Skill bodies load only when a skill runs.
+- `claude plugin details <plugin>` prints a plugin's always-on tokens. Orchestra's always-on cost is sixteen skill descriptions (the seventeenth, `untangle-codebase`, is hidden from the model), twelve agent descriptions, one command description and a two-line session-start note. Skill bodies load only when a skill runs.
 - The script below lists the instruction files, skill and agent descriptions and MCP servers on disk, biggest first. It is standard-library Python and runs on Windows too. Run it from a project root: `python scan.py`.
 
 <details>

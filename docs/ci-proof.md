@@ -19,7 +19,7 @@ Any miss exits 1 and prints the reason: `no full run for HEAD`, `tree differs`, 
 
 `verify --push` runs nothing and passes on any green line for HEAD, select runs included. Use it in a pre-push hook after `ci.py run --select`.
 
-`verify --merge --pr N` runs the full check, reads the PR head with `gh pr view`, requires it to equal HEAD, then prints `gh pr merge N --merge --match-head-commit <sha>`. The owner runs it; Orchestra never merges. An unreadable PR exits 75.
+`verify --merge --pr N` runs nothing: it applies every `verify` condition to the run log, reads the PR head with `gh pr view`, requires it to equal HEAD, then prints `gh pr merge N --merge --match-head-commit <sha>`. The owner runs it; Orchestra never merges. An unreadable PR exits 75.
 
 A canary line (`kind` `canary`) older than 7 days prints a warning and changes nothing.
 
