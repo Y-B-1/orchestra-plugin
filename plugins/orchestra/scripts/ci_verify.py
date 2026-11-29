@@ -56,14 +56,16 @@ def proof_problem(line, root, head):
 
 
 def verify(root, head, runs):
-    greens = [r for r in runs if r.get('head') == head and r.get('exit') == 0]
-    full = [r for r in greens if r.get('kind') == 'full' and not r.get('selected')]
-    if not full:
+    full = [r for r in runs if r.get('head') == head and r.get('kind') == 'full' and not r.get('selected')
+            and r.get('exit') not in (75, 143)]
+    if not full or not any(r.get('exit') == 0 for r in full):
         return 'no full run for HEAD %s: gate unit --full -- python3 <plugin>/scripts/ci.py run --full' % head[:10], 1
     lack = gate.missing(str(root))
     if lack:
         return '\n'.join(lack), 1
     line = full[-1]
+    if line.get('exit') != 0:
+        return 'the latest full run for HEAD %s is red: a later failure voids an earlier green; fix it and rerun' % head[:10], 1
     problem = proof_problem(line, root, head)
     if problem:
         return problem, 1

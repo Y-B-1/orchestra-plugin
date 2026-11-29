@@ -104,6 +104,17 @@ class Verify(Case):
         self.assertEqual(ci(self.repo, 'run', '--full').returncode, 75)
         self.assert_red(self.verify(), 'no full run')
 
+    def test_a_later_red_run_for_head_voids_the_green(self):
+        self.green_full()
+        self.append(exit=1, outcome='red')
+        self.assert_red(self.verify(), 'latest full run')
+
+    def test_a_later_infra_run_for_head_does_not_void_the_green(self):
+        self.green_full()
+        self.append(exit=75, outcome='infra')
+        r = self.verify()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
     def test_dirty_line_is_red(self):
         self.green_full()
         self.append(dirty=True)
