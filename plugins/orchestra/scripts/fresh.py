@@ -9,7 +9,10 @@ ITEM = re.compile(r'\bfrom: *(\S+?)@([0-9a-fA-F]{4,64})\b')
 
 
 def changed(path, sha):
-    """True when PATH differs between SHA and HEAD, or git cannot tell."""
+    """True when PATH differs between SHA and HEAD, is missing at either, or git cannot tell."""
+    for rev in (sha, 'HEAD'):
+        if subprocess.run(['git', 'cat-file', '-e', f'{rev}:{path}'], capture_output=True).returncode != 0:
+            return True
     p = subprocess.run(['git', 'diff', '--quiet', sha, 'HEAD', '--', path], capture_output=True)
     return p.returncode != 0
 
