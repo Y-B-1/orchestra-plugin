@@ -1,0 +1,5 @@
+# Vendored upstream files are byte-identical copies (see plugins/orchestra/skills/VENDORED.json); they are not edited to fit the 500-line budget.
+plugins/orchestra/skills/security-audit/validate-coverage-ledger.cjs vendored unchanged
+plugins/orchestra/skills/security-audit/validate-coverage-ledger.test.cjs vendored unchanged
+plugins/orchestra/skills/security-audit/validate-findings.cjs vendored unchanged
+plugins/orchestra/skills/security-audit/validate-findings.test.cjs vendored unchanged

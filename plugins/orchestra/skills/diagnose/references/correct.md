@@ -3,7 +3,7 @@
 Trigger: the owner corrects one instance of a mistake. The failure to prevent: fixing that one spot while the same mistake stays elsewhere, then being corrected again.
 
 ## Steps
-1. Fix the named instance.
+1. Fix the named instance. After 2 failed corrections, clear the attempt and restart from the files and test results.
 2. Name the mistake as a class in one sentence ("handlers read the env var directly instead of config").
 3. Find every instance in the repo: grep for the pattern and its variants, and read recent commits, reverts and review comments for the same class (with no named instance, mine those). A class counts once it happened twice. Fix them all in the same change set, or list the ones you could not fix with the reason.
 4. Add a check so the class cannot return. Use the highest level that works:

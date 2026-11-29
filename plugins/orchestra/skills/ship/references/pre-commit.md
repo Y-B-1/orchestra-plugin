@@ -12,5 +12,11 @@ For a Node repo, default to Husky with lint-staged:
 5. Verify: the hook file is executable, `lint-staged` runs, and a test commit passes through the hook.
 6. Commit only these files: "Add pre-commit hooks".
 
+For a repo that wants one hook runner for any language, use hk (`hk.pkl`, https://hk.jdx.dev):
+1. Pin both `package://github.com/jdx/hk/releases/download/vX/hk@X#/Config.pkl` URLs to one hk version; run `hk validate`.
+2. `pre-commit` runs a lint check on staged files only (for Python, `ruff check {{files}}` with `glob = List("*.py")`). Add no formatter when two copies of a file must stay byte-identical.
+3. `pre-push` runs `ci.py run --select`, then `ci.py verify --push`.
+4. Every hook sets `stash = "none"`: hk's git stash conflicts with the no-stash rule. `ci.py doctor` fails on a hook without it.
+
 For a non-Node repo, use the `pre-commit` framework or the repo's own tooling with the same shape: format staged files at commit, typecheck and test at push.
 Keep hooks fast. Never tell anyone to bypass them with `--no-verify`. A builder whose commit is rejected by a hook on a sibling's file waits and retries once; if it still fails, it reports "not committed: hook failed on <file>" and the main session commits.

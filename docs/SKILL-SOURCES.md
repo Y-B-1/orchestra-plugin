@@ -2,7 +2,7 @@
 
 Card MX (PLAN-v2), revised by MX repair rounds 1 and 2 after the MXR reviews. Input to the S1 to S7 authoring tickets and to the cohesion review (SPEC-v2 8.4). Started from commit `512bfac2159ba9c3e680db5af621f379eef50be5`; repair round 1 started from `2c515f5251c2a688965e33bc991e5c7eaa039728` and round 2 from `ff543117c7716ccf2abf52c5ceaf383e5d5814da`; both are checked against SPEC-v2 and PLAN-v2 at round 6 (`3e0889d1faf998c0b666cd1750e0e08f0b695546`). Built from the pinned upstream texts of RESEARCH-v2 I2 and the v1 Orchestra method files.
 
-Skill curation is a synthesis. Each row takes a base text, merges in the stronger elements of the other sources, fills gaps with Orchestra text, and names the files that carry the result. Superpowers is the base wherever it has a candidate. Nothing upstream is copied: each skill file is new text in Orchestra vocabulary, written from its rows.
+Skill curation is a synthesis. Each row takes a base text, merges in the stronger elements of the other sources, fills gaps with Orchestra text, and names the files that carry the result. Superpowers is the base wherever it has a candidate. Except the three skills under Vendored unchanged at the end, nothing upstream is copied: each skill file is new text in Orchestra vocabulary, written from its rows.
 
 ## Sources (pinned, from RESEARCH-v2 I2)
 
@@ -275,3 +275,15 @@ A re-read of Anthropic's code review posts, pstack (unchanged since its last rea
 | `orchestra-critique/references/scope.md` | Look where a symbol search stops; list the risks checked and cleared | pstack (idea level) |
 
 Not adopted: the verifier vote ensemble (the posts state no threshold), daily incident evals and approval circuit breakers (standing infrastructure), the Fowler smell baseline, an implement-spec integration merge before reporting (it breaks the immutable starting artifact), prompting only in the positive (no room in the coordinator's brief budget), and the excluded arena, interrogate, reflect, automate-me and never-block-on-the-human.
+
+## Vendored unchanged
+
+Three skills are copied byte for byte into `plugins/orchestra/skills/` and load as `orchestra:<name>`. They are the only upstream text in the plugin. `plugins/orchestra/skills/VENDORED.json` holds each source, full commit, license, copyright and per-file sha256; `scripts/vendor_check.py` (run by `scripts/check.sh`) fails on any changed, added or deleted byte. To update one, replace the whole directory from a new upstream commit and regenerate its lock entry; never edit a vendored file.
+
+| Skill | Upstream | Commit | License |
+| --- | --- | --- | --- |
+| `security-audit` (20 files) | https://github.com/cloudflare/security-audit-skill, `skills/security-audit/` | c1c8a8c1471069fb0e188eeaff69b8e8db6564a8 | MIT (Cloudflare, Inc.) |
+| `untangle-codebase` | https://github.com/caldoai/skills, `skills/untangle-codebase/SKILL.md` | d5b68dace378219890d821adb3685538e2c69b04 | MIT (Maze) |
+| `prune-tests` | https://github.com/caldoai/skills, `skills/prune-tests/SKILL.md` | d5b68dace378219890d821adb3685538e2c69b04 | MIT (Maze) |
+
+`untangle-codebase` sets `disable-model-invocation: true`: only the owner starts it. `prune-tests` stays model-invocable upstream and its file is not edited; Orchestra gates it instead: the `orchestra:test-quality` routing row comes first and holds the deletion rule. The four `*.cjs` files of `security-audit` exceed the 500-line budget and are listed in `.orchestra/budget-waivers`.

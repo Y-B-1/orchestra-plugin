@@ -1,14 +1,34 @@
 """Layout checks for the shipped plugin: manifests, hook commands, agent and skill frontmatter, no private content."""
-import getpass, json, os, re, shutil, subprocess, tempfile, unittest
+import getpass, json, os, re, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / 'plugins/orchestra'
+sys.path.insert(0, str(ROOT / 'scripts'))
+import vendor_check  # noqa: E402
 MODELS = {'opus', 'sonnet', 'haiku'}  # family aliases: each follows the newest model of its family
 FABLE = 'fable'  # one agent only: the critic's third point of view
 AGENTS = {'builder', 'builder-mechanical', 'builder-cleanup', 'reviewer', 'reviewer-light', 'reviewer-standards',
           'planner', 'critic', 'critic-fable', 'investigator', 'investigator-research', 'operator'}
+
+
+def exempt_skills(root=ROOT):
+    """The skill directories named in skills/VENDORED.json, exempt from the writing and reachability rules only while
+    every vendored byte matches the lock; a changed, added or deleted file removes the exemption."""
+    try:
+        bad, _ = vendor_check.problems(root)
+        return set() if bad else set(vendor_check.load(root))
+    except ValueError:
+        return set()
+
+
+EXEMPT = exempt_skills()
+
+
+def is_exempt(path):
+    parts = Path(path).relative_to(PLUGIN).parts
+    return parts[0] == 'skills' and len(parts) > 1 and parts[1] in EXEMPT
 
 
 def frontmatter(path):
@@ -139,7 +159,7 @@ class WritingTest(unittest.TestCase):
     def test_a_rule_sentence_lives_in_one_file(self):
         """One source per rule. Agent files may repeat each other, because each loads alone."""
         homes = {}
-        for path in sorted(PLUGIN.rglob('*.md')):
+        for path in sorted(p for p in PLUGIN.rglob('*.md') if not is_exempt(p)):
             rel = path.relative_to(PLUGIN).as_posix()
             body = re.sub(r'^---\n.*?\n---\n', '', path.read_text(), flags=re.S)
             for sentence in re.split(r'(?<=[.!?])\s+|\n', body):
@@ -170,11 +190,13 @@ class SkillTest(unittest.TestCase):
                 self.assertLessEqual(len(ref.read_text().splitlines()), 100)
 
     def test_no_plugin_file_names_a_repo_only_path(self):
-        """An installed plugin has no plugins/orchestra/ folder; pointers use <plugin>/skills/..."""
+        """An installed plugin has no plugins/orchestra/ or docs/ folder; pointers use <plugin>/skills/..."""
         for f in sorted(PLUGIN.rglob('*.md')):
             for n, line in enumerate(f.read_text().splitlines(), 1):
                 with self.subTest(f'{f.relative_to(PLUGIN)}:{n}'):
                     self.assertNotIn('plugins/orchestra/', line)
+                    for doc in re.findall(r'(?<![\w/.-])docs/[\w./-]+', line):
+                        self.assertFalse((ROOT / doc.rstrip('.')).exists(), f'{doc} is a package-repo file the install does not ship')
 
     def test_every_reference_path_resolves(self):
         """A pointer to a reference file that does not exist sends an agent looking for nothing."""
@@ -201,9 +223,11 @@ class SkillTest(unittest.TestCase):
             if not d.is_dir():
                 continue
             with self.subTest(d.name):
-                text = (d / 'SKILL.md').read_text()
                 fields = frontmatter(d / 'SKILL.md')
                 self.assertEqual(fields.get('name'), d.name)
+                if d.name in EXEMPT:
+                    continue
+                text = (d / 'SKILL.md').read_text()
                 if d.name != 'orchestra':
                     self.assertTrue('Load when' in fields.get('description', ''), 'a skill without a narrow trigger')
                 self.assertLessEqual(len(text.splitlines()), 200 if d.name == 'orchestra' else 70)
@@ -217,6 +241,23 @@ class SkillTest(unittest.TestCase):
                 with self.subTest(path.name, skill=name):
                     self.assertTrue((PLUGIN / 'skills' / name / 'SKILL.md').exists())
                     self.assertIn('Skill', frontmatter(path).get('tools', ''))
+
+class VendoredExemptionTest(unittest.TestCase):
+    def test_only_the_three_vendored_skills_are_exempt(self):
+        self.assertEqual(EXEMPT, {'security-audit', 'untangle-codebase', 'prune-tests'})
+
+    def test_a_changed_vendored_byte_removes_the_exemption(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skills = Path(tmp) / 'plugins/orchestra/skills'
+            skills.mkdir(parents=True)
+            shutil.copy(PLUGIN / 'skills/VENDORED.json', skills)
+            for name in vendor_check.load():
+                shutil.copytree(PLUGIN / 'skills' / name, skills / name)
+            self.assertEqual(exempt_skills(tmp), set(EXEMPT))
+            with (skills / 'prune-tests/SKILL.md').open('ab') as f:
+                f.write(b'\n')
+            self.assertEqual(exempt_skills(tmp), set())
+
 
 @unittest.skipIf(os.name == 'nt' or not shutil.which('bash'), 'the wizard template is a POSIX bash script; on Windows bash may be WSL')
 class WizardTemplateTest(unittest.TestCase):
@@ -273,6 +314,10 @@ class ReviewLoopTest(unittest.TestCase):
     def test_every_agent_loads_no_other_skill_unless_named(self):
         for path in sorted((PLUGIN / 'agents').glob('*.md')):
             self.assertIn('Load no other skill', path.read_text(), path.name)
+
+    def test_the_builder_returns_the_fields_the_coordinator_reads(self):
+        fields = lambda path: re.search(r'\{done[^}]*\}', path.read_text()).group(0)
+        self.assertEqual(fields(PLUGIN / 'skills/orchestra/SKILL.md'), fields(PLUGIN / 'agents/builder.md'))
 
     def test_no_file_states_a_review_round_cap_other_than_three(self):
         files = list((PLUGIN / 'skills').rglob('*.md')) + list((PLUGIN / 'agents').glob('*.md'))

@@ -64,5 +64,6 @@ Apply the lenses your brief names. Read a detailed lens file only when the brief
 - Code others depend on: `references/blast-radius.md`.
 - Stored shape, schema, backfill: `references/data-migration.md`.
 - Public function, endpoint, event, format: `references/api-contract.md`. Anything a user sees: `references/visual.md`.
+- A `sensitive` finding or a trust boundary in the diff, or an explicit audit request: `references/security-audit.md`.
 
 Sources: orchestra v2.15.3 (orchestra-review references); mattpocock/skills@59db609 (codebase-design, improve-codebase-architecture, code-review); pstack@47c6f80 (thermo-nuclear-review, thermo-nuclear-code-quality-review, deslop, no-comments, interrogate, benchmark-checklist, principle-explain-the-number, principle-type-system-discipline, typescript-best-practices, principle-boundary-discipline, principle-make-operations-idempotent, principle-minimize-reader-load, blast-radius).

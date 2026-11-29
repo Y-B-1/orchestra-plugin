@@ -18,4 +18,6 @@
 
 **sensitive** A changed path names (plurals and camelCase words count, e.g. `payments/`, `authMiddleware.ts`) auth (also authorization, authz; not author), oauth, jwt, csrf, rbac, acl, login, signin, signup, session, token, secret, password, credential, payment, billing, stripe, permission, role, policy, security, encryption, admin, crypto, webhook, `.env`, middleware, migrations, `.sql` or `.prisma`. The reviewer loads the security lens for this change.
 
+**spread** The diff touches at least 15 files in at least 4 top-level folders, or two changed files were committed together in at least 5 of the last 30 commits before the base (commits over 50 files are ignored). The message names `orchestra:untangle-codebase`; propose it in one line, never run it unasked. The thresholds are constants in `scripts/spread.py`, to tune from audit data. It never blocks.
+
 **secret** An added line looks like a credential (AWS key, private key header, GitHub `gh?_` token, `sk-`, Stripe live, `whsec_`, Slack, Google `AIza`, npm token; not JWTs or URL passwords). Only the path and line are printed, never the value. Remove it, rotate the credential, and keep it out of history.

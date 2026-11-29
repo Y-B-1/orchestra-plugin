@@ -160,3 +160,9 @@ Each candidate fixed what the one before it showed. `lean` lost an hour to a tes
 - **Two runs at a time.** Runs shared one machine in pairs, which can slow both runs of a pair a little.
 - **One test fix after the runs.** Two hidden tests picked an option the moment a dropdown appeared, which failed when a page filled the dropdown just after loading (a user sees it fill in). The tests now wait up to 4 seconds for the option. Every task A and C run was rescored; two runs changed (one `lean2` run and one `lean5` run), and both were rejudged.
 - **Judge.** The judge is a model, not a person. It sees the spec, the rubric, the hidden test results, the final message and the diff, never the arm's name.
+
+## Tokens and the keep-or-drop rule
+
+Each run's score now records token totals from the stream: input, output, cache write and cache read, counted once per message (streamed partial messages repeat an id). Use them next to time and cost: a change that saves time but doubles cache writes costs money.
+
+A lesson, brief or rule that adds prose for every worker or every reviewer is kept only when its quality gain in percent minus half its time increase in percent is above zero. Run-to-run noise is about 20%, so run each arm at least twice on the same tasks before deciding. Version 3.1.0 put every lesson into every worker and was 36% slower with no quality gain.

@@ -42,6 +42,7 @@ description: "Gives the rules for tests that can fail and the test-hygiene pass.
 - Remove suppressions that have no reason.
 - In a repo with the e2e runner, each e2e test the diff added or touched covers one behavior, has no `.skip`, `.only` or sleep, and is picked up by the config's filters (check `e2e list --changed-since <base>`).
 - Keep tests few, fast and at behavior level. Use the repo's tools. Add none.
+- When the owner asks to prune or clean up tests, this skill gates `orchestra:prune-tests`: it never deletes a test for authorization, privacy, migration or concurrency. Any other deletion needs failure evidence (two weeks of runs in which the test was never the only red one) and the owner's approval; nothing is deleted automatically.
 
 ## Read checks honestly
 - A failure whose cause is unknown: load `orchestra:diagnose`.
