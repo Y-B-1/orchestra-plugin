@@ -1,0 +1,25 @@
+amends "package://github.com/jdx/hk/releases/download/v2.14.0/hk@2.14.0#/Config.pkl"
+
+// Every hook sets stash = "none": hk's git stash would conflict with the no-stash rule (`ci.py doctor` checks it).
+// pre-commit is lint only, never a formatter: the two plugin editions must stay byte-identical.
+local ci = "python3 plugins/orchestra/scripts/ci.py"
+
+hooks {
+  ["pre-commit"] {
+    stash = "none"
+    steps {
+      ["ruff"] {
+        glob = List("*.py")
+        check = "ruff check {{files}}"
+      }
+    }
+  }
+  ["pre-push"] {
+    stash = "none"
+    steps {
+      ["ci"] {
+        check = "\(ci) run --select && \(ci) verify --push"
+      }
+    }
+  }
+}
