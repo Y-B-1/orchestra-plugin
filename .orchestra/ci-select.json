@@ -24,7 +24,7 @@
   "ignore": ["docs/*", "*.md", "LICENSE", "plugins/orchestra/LICENSE", ".gitignore"],
   "cmds": {
     "unittest-3.11": "python3.11 -m unittest {modules}",
-    "unittest-3.13": "python3.13 -m unittest {modules}"
+    "unittest-3.13": "scripts/py_for.sh 3.13 -m unittest {modules}"
   },
   "canary": {"file": "plugins/orchestra/scripts/ci_log.py", "expect": "tests/test_ci.py"}
 }
