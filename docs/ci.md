@@ -20,7 +20,8 @@ python3 <plugin>/scripts/ci.py verify --merge --pr N           # check a PR head
 - `kind` is one of `lint`, `format`, `typecheck`, `build`, `test`. `cmd` and each `setup` entry run through `sh -c` at the repo root.
 - `setup` commands run in order before the stages; a failing one stops the run (red).
 - Stages run concurrently. Any failing stage makes the run red, and the summary prints the tail of every failing stage.
-- `requires` is a path (relative to the repo root), a command on PATH, or (when it holds a space) a shell command that must exit 0. When it is missing the stage prints `SKIPPED`, is recorded as skipped and never counts as passed.
+- `requires` is a path (relative to the repo root), a command on PATH, or (when it holds a space) a shell command that must exit 0. A shell command that takes longer than 10 seconds counts as unmet. When it is missing the stage prints `SKIPPED`, is recorded as skipped and never counts as passed.
+- A stage must not rewrite or delete tracked files. If HEAD, the tree or a tracked file changes while the stages run, the run prints `NO VERDICT` with the changed paths, is logged as an infrastructure run and exits 75. New untracked files are allowed.
 
 ## JS/TS defaults
 

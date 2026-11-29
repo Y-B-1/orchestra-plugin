@@ -58,9 +58,13 @@ def proof_problem(line, root, head):
 
 
 def verify(root, head, runs):
-    full = [r for r in runs if r.get('head') == head and r.get('kind') == 'full' and not r.get('selected')
+    cand = [r for r in runs if r.get('head') == head and r.get('kind') == 'full' and not r.get('selected')
             and r.get('exit') not in (75, 143)]
-    if not full or not any(r.get('exit') == 0 for r in full):
+    remote_green = any(r.get('mode') == 'remote' and r.get('exit') == 0 for r in cand)
+    full = [r for r in cand if not (r.get('mode') == 'remote' and r.get('exit') == 0)]  # a green remote line is fast feedback: no proof, and it revokes none
+    if not any(r.get('exit') == 0 for r in full):
+        if remote_green:
+            return 'remote run: it ran only the tests, not every stage, so it is no proof; run ci.py run --full locally', 1
         return 'no full run for HEAD %s: gate unit --full -- python3 <plugin>/scripts/ci.py run --full' % head[:10], 1
     lack = gate.missing(str(root))
     if lack:
@@ -105,7 +109,7 @@ def main(args):
     runs = ci_log.read(Path(root, git('rev-parse', '--git-common-dir', cwd=root)).resolve() / 'orchestra/ci/runs.jsonl')
     if push:
         tree = git('rev-parse', 'HEAD^{tree}', cwd=root)
-        ok = any(r.get('head') == head and r.get('kind') in ('select', 'full') and r.get('dirty') is False
+        ok = any(r.get('head') == head and r.get('kind') in ('select', 'full') and r.get('mode') != 'remote' and r.get('dirty') is False
                  and r.get('tree') == tree and r.get('exit') == 0 for r in runs)
         print('ok: a green run exists for HEAD' if ok else 'not proven: no green run for HEAD: ci.py run --select', file=sys.stdout if ok else sys.stderr)
         return 0 if ok else 1

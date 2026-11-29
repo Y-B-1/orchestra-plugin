@@ -64,6 +64,30 @@ class ReviewProofTest(Repo):
         self.agent('orchestra:reviewer', BLOCKED)
         self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])
 
+    def test_the_real_review_shapes_that_report_findings_do_not_prove_a_clean_line(self):
+        shapes = {
+            'clean false': {'clean': False, 'findings': [{'severity': 'important'}]},
+            'verdict with a count': {'verdict': 'BLOCKED: 3 findings'},
+            'status lower case': {'status': 'blocked with 2'},
+        }
+        for name, args in shapes.items():
+            with self.subTest(name):
+                self.goal(session=SESSION)  # the hook gives up after one block per goal; start each shape with a fresh goal
+                self.agent('orchestra:reviewer', {'type': 'assistant', 'message': {'stop_reason': 'tool_use', 'content': [
+                    {'type': 'tool_use', 'name': 'StructuredOutput', 'input': args}]}})
+                self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])
+
+    def test_a_clean_structured_output_with_clean_true_proves_it(self):
+        self.agent('orchestra:reviewer', {'type': 'assistant', 'message': {'stop_reason': 'tool_use', 'content': [
+            {'type': 'tool_use', 'name': 'StructuredOutput', 'input': {'clean': True, 'findings': []}}]}})
+        self.assertIsNone(self.stop_with(REVIEWED))
+
+    def test_a_reviewer_whose_last_line_says_blocked_does_not_prove_it(self):
+        text = {'type': 'assistant', 'message': {'stop_reason': 'end_turn', 'content': [
+            {'type': 'text', 'text': 'Findings listed above.\nBLOCKED with 3'}]}}
+        self.agent('orchestra:reviewer', text)
+        self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])
+
     def test_a_reviewer_of_another_session_does_not_prove_this_review(self):
         self.agent('orchestra:reviewer', END, session='other')
         self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])

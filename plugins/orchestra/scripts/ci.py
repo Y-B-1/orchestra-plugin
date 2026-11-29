@@ -34,13 +34,20 @@ def header(root):
             'base_tip': next((r for r in (git('rev-parse', '--verify', '-q', b, cwd=root) for b in ('origin/HEAD', 'origin/main', 'origin/master', 'main', 'master')) if r), None)}
 
 
+REQUIRES_TIMEOUT = 10
+
+
 def met(requires, root):
-    """A file, a command on PATH, or (when it holds a space) a shell command that exits 0."""
-    if not requires:
+    """A file, a command on PATH, or (when it holds a space) a shell command that exits 0 within REQUIRES_TIMEOUT seconds."""
+    if not requires or (root / requires).exists() or shutil.which(requires) is not None:
         return True
-    if ' ' in requires:
-        return subprocess.run(requires, shell=True, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
-    return (root / requires).exists() or shutil.which(requires) is not None
+    if ' ' not in requires:
+        return False
+    try:
+        return subprocess.run(requires, shell=True, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              timeout=REQUIRES_TIMEOUT).returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
 
 
 def run(args):

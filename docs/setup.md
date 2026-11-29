@@ -63,7 +63,7 @@ Per project, in `AGENTS.md` at the repo root (Claude Code reads it when there is
 ```md
 ## Checks
 - Fast, before a commit: `python3 "$ORCH/scripts/ci.py" run --select`.
-- Full, before a push: `python3 "$ORCH/scripts/ci.py" run --full`, then `ci.py verify` must exit 0.
+- Full, before a push: `python3 "$ORCH/scripts/lean.py" gate unit --full -- python3 "$ORCH/scripts/ci.py" run --full` (for e2e, `gate e2e` or `gate skip e2e REASON`), then `python3 "$ORCH/scripts/ci.py" verify` must exit 0. After a later commit, run `gate unit --scoped -- python3 "$ORCH/scripts/ci.py" run --full` again.
 - No hosted CI workflow: local proof is the default.
 ```
 Starting points: [examples/global-CLAUDE.md](../examples/global-CLAUDE.md) and [examples/project-AGENTS.md](../examples/project-AGENTS.md).
@@ -85,4 +85,4 @@ python3 "$ORCH/scripts/ci.py" doctor
 python3 "$ORCH/scripts/ci.py" run --full
 python3 "$ORCH/scripts/ci.py" verify
 ```
-Expected: `doctor` prints `ok` lines and exits 0 (a `gap` line names what to fix). `run --full` prints one `PASS` or `SKIPPED` line per stage and ends with `GREEN: full in N.Ns`. `verify` exits 0 only when all of these hold: HEAD has a full green run with no skipped stage and a clean tree; the test gate has a record (run the full check as `python3 "$ORCH/scripts/lean.py" gate unit --full -- python3 "$ORCH/scripts/ci.py" run --full`, and for e2e either `gate e2e` or `gate skip e2e REASON`); and `origin` is reachable with an unmoved default branch. It exits 1 with the reason otherwise (for example `skipped stages: lint` when a tool is missing) and 75 when `origin` cannot be reached. Add build output such as `__pycache__/`, `node_modules/` and `dist/` to `.gitignore`: untracked files make a run count as dirty, and `verify` rejects a dirty run. In a session, `/orchestra:goal TEXT` starts a goal.
+Expected: `doctor` prints `ok` lines and exits 0 (a `gap` line names what to fix). `run --full` prints one `PASS` or `SKIPPED` line per stage and ends with `GREEN: full in N.Ns`. `verify` exits 0 only when all of these hold: HEAD has a full green run with no skipped stage and a clean tree; the test gate has a record (run the full check as `python3 "$ORCH/scripts/lean.py" gate unit --full -- python3 "$ORCH/scripts/ci.py" run --full`, and for e2e either `gate e2e` or `gate skip e2e REASON`; after a later commit, `gate unit --scoped -- CMD` at the new head); and `origin` is reachable with an unmoved default branch. It exits 1 with the reason otherwise (for example `skipped stages: lint` when a tool is missing) and 75 when `origin` cannot be reached. Add build output such as `__pycache__/`, `node_modules/` and `dist/` to `.gitignore`: untracked files make a run count as dirty, and `verify` rejects a dirty run. In a session, `/orchestra:goal TEXT` starts a goal.

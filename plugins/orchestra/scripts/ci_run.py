@@ -19,7 +19,8 @@ def git(*args, cwd):
 
 
 def descendants(me):
-    rows = subprocess.run(['ps', '-ax', '-o', 'pid=,ppid=,stat='], capture_output=True, text=True).stdout.split('\n')
+    ps = subprocess.Popen(['ps', '-ax', '-o', 'pid=,ppid=,stat='], stdout=subprocess.PIPE, text=True)
+    rows = ps.communicate()[0].split('\n')
     kids, live = {}, set()
     for row in rows:
         f = row.split()
@@ -32,7 +33,7 @@ def descendants(me):
         for k in kids.get(todo.pop(), []):
             found.append(k)
             todo.append(k)
-    return [p for p in found if p in live]
+    return [p for p in found if p in live and p != ps.pid]  # not the ps call that made this list
 
 
 def kill_descendants():
@@ -91,8 +92,10 @@ def moved(a, b):
     """Why two snapshots are not the same run identity, or ''. A new untracked file is allowed: stages write artifacts."""
     if (a['head'], a['tree']) != (b['head'], b['tree']):
         return 'HEAD moved from %s to %s' % (a['head'][:10], b['head'][:10])
-    if a['status'] - b['status'] or {l for l in b['status'] - a['status'] if not l.startswith('??')}:
-        return 'the working tree changed'
+    # paths come from split, not l[3:]: git() strips the output, so the first ' M path' line loses its leading space
+    gone, tracked = a['status'] - b['status'], {l for l in b['status'] - a['status'] if not l.startswith('??')}
+    if gone or tracked:
+        return 'the working tree changed (%s); a stage must not rewrite tracked files' % ', '.join(sorted(l.split(None, 1)[-1] for l in gone | tracked))
     return ''
 
 

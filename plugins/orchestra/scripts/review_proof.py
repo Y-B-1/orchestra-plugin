@@ -27,7 +27,8 @@ def project_dir(session):
 
 def finished(f):
     """True when the last assistant record of transcript F ended its turn, or ended with a StructuredOutput call
-    whose verdict is not BLOCKED (a Workflow agent finishes that way)."""
+    whose result is not a BLOCKED one (clean false, or a verdict or status starting BLOCKED); an end-of-turn
+    reply whose last line starts BLOCKED is not a clean review either."""
     with open(f, 'rb') as fh:
         fh.seek(0, os.SEEK_END)
         fh.seek(max(0, fh.tell() - 65536))
@@ -39,25 +40,28 @@ def finished(f):
             continue  # the first line of a tail read may be cut
         message = row.get('message') if isinstance(row, dict) else None
         if row.get('type') == 'assistant' and isinstance(message, dict):
-            if message.get('stop_reason') == 'end_turn':
-                return True
-            for block in message.get('content') if isinstance(message.get('content'), list) else []:
-                if isinstance(block, dict) and block.get('name') == 'StructuredOutput':
+            blocks = [b for b in (message.get('content') if isinstance(message.get('content'), list) else []) if isinstance(b, dict)]
+            for block in blocks:
+                if block.get('name') == 'StructuredOutput':
                     args = block.get('input') if isinstance(block.get('input'), dict) else {}
-                    return not any(str(args.get(k, '')).upper() == 'BLOCKED' for k in ('verdict', 'status'))
+                    return args.get('clean') is not False and not any(
+                        str(args.get(k, '')).strip().upper().startswith('BLOCKED') for k in ('verdict', 'status'))
+            if message.get('stop_reason') == 'end_turn':
+                texts = [str(b.get('text', '')).strip() for b in blocks if b.get('type') == 'text' and str(b.get('text', '')).strip()]
+                return not (texts and texts[-1].splitlines()[-1].strip().upper().startswith('BLOCKED'))
             return False
     return False
 
 
 def branch_start(cwd, ledger):
-    """Commit time (epoch seconds) of the first commit past the work's base, or 0 when it cannot be told."""
+    """Author time (epoch seconds; a rebase keeps it) of the first commit past the work's base, or 0 when it cannot be told."""
     def git(*args):
         return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True).stdout.strip()
     base = BASE.search(ledger)
     for ref in ([base.group(2) or base.group(1)] if base else []) + [
             p + n for n in ('main', 'master', 'trunk') for p in ('refs/remotes/origin/', 'refs/heads/')]:
         if git('rev-parse', '--verify', '--quiet', ref + '^{commit}'):
-            first = git('log', '--reverse', '--format=%ct', ref + '..HEAD').splitlines()
+            first = git('log', '--reverse', '--format=%at', ref + '..HEAD').splitlines()
             return int(first[0]) if first else 0
     return 0
 

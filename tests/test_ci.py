@@ -1,6 +1,7 @@
 """ci.py run: local stage runner. Tests drive the CLI in scratch git repos; stage commands are tiny shell lines."""
 import json, os, random, signal, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.support import ROOT, git, make_repo
 
@@ -11,6 +12,50 @@ FIELDS = {'ts', 'head', 'tree', 'base_tip', 'mode', 'kind', 'dirty', 'skipped', 
 
 def ci(cwd, *args, **kw):
     return subprocess.run([sys.executable, str(CI), *args], cwd=cwd, capture_output=True, text=True, **kw)
+
+
+sys.path.insert(0, str(ROOT / 'scripts'))
+import ci as ci_module, ci_run  # noqa: E402
+
+
+class KillAndRequires(unittest.TestCase):
+    def test_killing_descendants_stops_after_one_pass_and_signals_only_them(self):
+        child = subprocess.Popen(['sleep', '30'])
+        self.addCleanup(child.wait)
+        sent = []
+        real = os.kill
+        def record(pid, sig):
+            sent.append(pid)
+            return real(pid, sig)
+        started = time.time()
+        with mock.patch.object(ci_run.os, 'kill', record):
+            ci_run.kill_descendants()
+        self.assertEqual(sent, [child.pid])
+        self.assertLess(time.time() - started, 1.0)
+
+    def test_a_requires_path_with_a_space_is_a_path_not_a_command(self):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, 'my tool').write_text('x')
+            self.assertTrue(ci_module.met('my tool', Path(d)))
+            self.assertFalse(ci_module.met('no such tool', Path(d)))
+
+    def test_a_requires_command_that_hangs_times_out_as_unmet(self):
+        started = time.time()
+        with mock.patch.object(ci_module, 'REQUIRES_TIMEOUT', 0.3):
+            self.assertFalse(ci_module.met('sleep 30 x', Path('.')))
+        self.assertLess(time.time() - started, 5)
+
+    def test_a_stage_that_rewrites_a_tracked_file_names_it(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        repo = make_repo(Path(tmp.name) / 'repo')
+        Path(repo, '.orchestra').mkdir()
+        Path(repo, '.orchestra/ci.json').write_text(json.dumps({'stages': [{'name': 'w', 'cmd': 'echo changed > lock.txt', 'kind': 'build'}]}))
+        Path(repo, 'lock.txt').write_text('a\n')
+        git(repo, 'add', '-A'); git(repo, 'commit', '-q', '-m', 'c')
+        r = ci(repo, 'run', '--full')
+        self.assertEqual(r.returncode, 75, r.stdout + r.stderr)
+        self.assertIn('lock.txt', r.stdout + r.stderr)
 
 
 class CiRun(unittest.TestCase):

@@ -148,10 +148,28 @@ class Verify(Case):
         self.log().write_text(json.dumps(good) + '\n')
         self.assertEqual(self.verify('--push').returncode, 0)
 
-    def test_a_remote_line_is_not_a_proof(self):
+    def test_a_green_remote_line_after_a_local_proof_does_not_revoke_it(self):
         self.green_full()
         self.append(mode='remote')
+        r = self.verify()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_a_remote_line_alone_is_not_a_proof(self):
+        self.green_full()
+        lines = self.log().read_text().splitlines()
+        self.log().write_text('\n'.join(json.dumps({**json.loads(l), 'mode': 'remote'}) for l in lines) + '\n')
         self.assert_red(self.verify(), 'remote')
+
+    def test_a_red_remote_line_after_a_local_proof_still_voids_it(self):
+        self.green_full()
+        self.append(mode='remote', exit=1, outcome='red')
+        self.assert_red(self.verify(), 'red')
+
+    def test_push_does_not_count_a_remote_line(self):
+        self.green_full()
+        lines = self.log().read_text().splitlines()
+        self.log().write_text('\n'.join(json.dumps({**json.loads(l), 'mode': 'remote'}) for l in lines) + '\n')
+        self.assert_red(self.verify('--push'), 'no green run')
 
     def test_old_canary_only_warns(self):
         self.green_full()
