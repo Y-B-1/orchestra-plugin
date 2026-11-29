@@ -17,6 +17,7 @@ case "$(cat "$D/mode")" in
   infra-always) echo "end" >> "$D/events"; exit 75 ;;
   mixed) case "$4" in *a.t*) echo "end" >> "$D/events"; exit 75;; *) echo "end" >> "$D/events"; exit 1;; esac ;;
   phased) now=$(date +%s); echo "orchestra-phase ready $((now - 4))" >&2; echo "orchestra-phase run $((now - 1))" >&2 ;;
+  commit) git -C "$REPO" commit -q --allow-empty -m moved ;;
   timed) echo "orchestra-time a.t $(cat "$D/secs")" ;;
 esac
 sleep 0.3; echo "end" >> "$D/events"; exit 0
@@ -64,9 +65,35 @@ class Shard(unittest.TestCase):
         self.config(['a.t'])
         env = {k: v for k, v in self.env.items() if k != 'ORCHESTRA_REMOTE_RUNNER'}
         r = self.ci(env)
-        self.assertEqual(r.returncode, 2)
+        self.assertEqual(r.returncode, 75)
         self.assertIn('BLOCKED: ORCHESTRA_REMOTE_RUNNER is not set', r.stderr)
         self.assertFalse((self.stub / 'cmds').exists())
+
+    def test_a_runner_that_cannot_start_is_75(self):
+        self.config(['a.t'])
+        r = self.ci({**self.env, 'ORCHESTRA_REMOTE_RUNNER': str(self.tmp / 'no-such-runner')})
+        self.assertEqual(r.returncode, 75, r.stdout + r.stderr)
+
+    def test_a_crash_in_the_shard_threads_is_75_with_a_traceback(self):
+        self.config(['a.t'], cmd='echo {files}\x00')
+        r = self.ci()
+        self.assertEqual(r.returncode, 75, r.stdout + r.stderr)
+        self.assertIn('Traceback', r.stderr)
+
+    def test_a_commit_during_the_run_leaves_no_verdict_and_the_line_names_the_start_head(self):
+        self.config(['a.t'])
+        start = git(self.repo, 'rev-parse', 'HEAD')
+        self.mode('commit')
+        r = self.ci({**self.env, 'REPO': str(self.repo)})
+        self.assertEqual(r.returncode, 75, r.stdout + r.stderr)
+        self.assertEqual((self.line()['outcome'], self.line()['head']), ('infra', start))
+
+    def test_file_names_with_quotes_and_spaces_are_quoted_and_timed(self):
+        import ci_shard
+        names = ['tests/a b.py', 'tests/a"b$(echo x).py']
+        out = subprocess.run(['sh', '-c', ci_shard.shard_cmd('echo unittest {files} >/dev/null', names)], capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(sorted(f for f, _ in ci_shard.TIME_RE.findall(out.stdout)), sorted(names))
 
     def test_every_file_runs_once_across_shards(self):
         self.config(['a.t', 'b.t', 'c.t', 'd.t', 'e.t'], max_shards=2)

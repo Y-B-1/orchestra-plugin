@@ -1,5 +1,5 @@
 """ci.py run: local stage runner. Tests drive the CLI in scratch git repos; stage commands are tiny shell lines."""
-import json, subprocess, sys, tempfile, time, unittest
+import json, os, random, signal, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 
 from tests.support import ROOT, git, make_repo
@@ -88,6 +88,111 @@ class CiRun(unittest.TestCase):
         first.wait(timeout=20)
         self.assertEqual(first.returncode, 143)
         self.assertEqual([x['outcome'] for x in self.lines()], ['cancelled', 'green'])
+
+    def start(self, cwd=None, *args):
+        """ci.py run --full in the background (its own session, as under the gate)."""
+        p = subprocess.Popen([sys.executable, str(CI), 'run', '--full', *args], cwd=cwd or self.repo, stdout=subprocess.PIPE,
+                             stderr=subprocess.PIPE, text=True, start_new_session=True)
+        self.addCleanup(p.stdout.close)
+        self.addCleanup(p.stderr.close)
+        self.addCleanup(lambda: p.poll() is None and os.killpg(p.pid, signal.SIGKILL))
+        return p
+
+    def wait_for(self, path, secs=10):
+        for _ in range(int(secs * 20)):
+            if Path(path).exists():
+                return
+            time.sleep(0.05)
+        self.fail('%s never appeared' % path)
+
+    def test_a_commit_during_the_run_leaves_no_verdict(self):
+        self.config([{'name': 'hold', 'cmd': 'touch started; while [ ! -f go ]; do sleep 0.1; done', 'kind': 'test'}])
+        start = git(self.repo, 'rev-parse', 'HEAD')
+        p = self.start()
+        self.wait_for(self.repo / 'started')
+        (self.repo / 'bad').write_text('x')
+        git(self.repo, 'add', 'bad')
+        git(self.repo, 'commit', '-q', '-m', 'bad')
+        (self.repo / 'go').write_text('')
+        out, err = p.communicate(timeout=20)
+        self.assertEqual(p.returncode, 75, out + err)
+        self.assertIn('moved', out)
+        self.assertEqual([(x['outcome'], x['head']) for x in self.lines()], [('infra', start)])
+
+    def test_a_tree_cleaned_during_the_run_leaves_no_verdict(self):
+        self.config([{'name': 'hold', 'cmd': 'touch started; while [ ! -f go ]; do sleep 0.1; done', 'kind': 'test'}])
+        (self.repo / '.orchestra/ci.json').write_text((self.repo / '.orchestra/ci.json').read_text() + '\n')  # a tracked edit
+        p = self.start()
+        self.wait_for(self.repo / 'started')
+        git(self.repo, 'checkout', '-q', '--', '.orchestra/ci.json')
+        (self.repo / 'go').write_text('')
+        self.assertEqual(p.wait(timeout=20), 75)
+        line = self.lines()[0]
+        self.assertEqual((line['outcome'], line['dirty']), ('infra', True))
+
+    def test_an_unexpected_exception_is_75_with_a_traceback(self):
+        self.config([{'name': 'nul', 'cmd': 'echo a\x00b', 'kind': 'test'}])
+        r = ci(self.repo, 'run', '--full')
+        self.assertEqual(r.returncode, 75, r.stdout + r.stderr)
+        self.assertIn('Traceback', r.stderr)
+
+    def ps_has(self, marker):
+        return marker in subprocess.run(['ps', '-ax', '-o', 'command='], capture_output=True, text=True).stdout
+
+    def stage_dies_with(self, how):
+        marker = 'sleep 3%07d' % random.randrange(10 ** 7)
+        self.config([{'name': 'long', 'cmd': marker, 'kind': 'test'}])
+        self.addCleanup(subprocess.run, ['pkill', '-f', marker])
+        p = self.start()
+        for _ in range(200):
+            if self.ps_has(marker):
+                break
+            time.sleep(0.05)
+        self.assertTrue(self.ps_has(marker), 'the stage never started')
+        how(p)
+        p.wait(timeout=20)
+        for _ in range(100):
+            if not self.ps_has(marker):
+                return
+            time.sleep(0.05)
+        self.fail('the stage outlived ci.py')
+
+    def test_stages_die_with_ci_on_sigterm(self):
+        self.stage_dies_with(lambda p: p.send_signal(signal.SIGTERM))
+
+    def test_stages_die_with_ci_on_sigint(self):
+        self.stage_dies_with(lambda p: p.send_signal(signal.SIGINT))
+
+    def test_stages_die_with_ci_on_sighup(self):
+        self.stage_dies_with(lambda p: p.send_signal(signal.SIGHUP))
+
+    def test_stages_die_when_the_gate_kills_the_process_group(self):
+        self.stage_dies_with(lambda p: os.killpg(p.pid, signal.SIGKILL))
+
+    def worktree(self, name, *args):
+        path = self.repo.parent / name
+        git(self.repo, 'worktree', 'add', '-q', *args, str(path))
+        return path
+
+    def test_runs_in_other_worktrees_do_not_supersede_each_other(self):
+        hold = 'if [ -f quick ]; then exit 0; fi; touch started; while [ ! -f never ]; do sleep 0.1; done'
+        self.config([{'name': 'hold', 'cmd': hold, 'kind': 'test'}])
+        for first, second in ((('--detach',), ('--detach',)), (('-b', 'a/b'), ('-b', 'a_b'))):
+            with self.subTest(first):
+                one = self.worktree('one' + first[-1][-1], *first, *(['--detach'] if first == ('--detach',) else []))
+                two = self.worktree('two' + second[-1][-1], *second, *(['--detach'] if second == ('--detach',) else []))
+                p = self.start(one)
+                self.wait_for(one / 'started')
+                (two / 'quick').write_text('')
+                self.assertEqual(ci(two, 'run', '--full').returncode, 0)
+                self.assertIsNone(p.poll(), 'the run in the other worktree was cancelled')
+                os.killpg(p.pid, signal.SIGKILL)
+                p.wait()
+
+    def test_two_runs_started_together_cancel_exactly_one(self):
+        self.config([{'name': 'nap', 'cmd': 'sleep 3', 'kind': 'test'}])
+        a, b = self.start(), self.start()
+        self.assertEqual(sorted([a.wait(timeout=30), b.wait(timeout=30)]), [0, 143])
 
     def test_unknown_subcommand_and_missing_config_exit_2(self):
         self.assertEqual(ci(self.repo, 'frobnicate').returncode, 2)

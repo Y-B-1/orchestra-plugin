@@ -4,10 +4,10 @@ import json, os, re, shlex, statistics, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import ci_log
+import ci_log, ci_run
 
 GAP_ENV, MAX_SHARDS, KEEP, TAIL = 'ORCHESTRA_SHARD_GAP_S', 6, 3, 25
-TIME_RE = re.compile(r'^orchestra-time (\S+) ([0-9.]+)\s*$', re.M)
+TIME_RE = re.compile(r'^orchestra-time (.+) ([0-9.]+)\s*$', re.M)
 PHASE_RE = re.compile(r'^orchestra-phase (ready|run) ([0-9.]+)\s*$', re.M)
 
 
@@ -30,7 +30,7 @@ def shard_cmd(cmd, files):
     parts = ['rc=0']
     for f in files:
         q = shlex.quote(f)
-        parts.append('s=$(date +%%s); %s || rc=1; echo "orchestra-time %s $(( $(date +%%s) - s ))"' % (cmd.replace('{files}', q), f))
+        parts.append('s=$(date +%%s); %s || rc=1; printf "orchestra-time %%s %%s\\n" %s "$(( $(date +%%s) - s ))"' % (cmd.replace('{files}', q), q))
     return '; '.join(parts + ['exit $rc'])
 
 
@@ -48,7 +48,11 @@ class Gate:
 def call(runner, cmd, gate, root):
     gate.wait()
     t0 = time.time()
-    p = subprocess.Popen([*runner, '--', 'sh', '-c', cmd], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors='replace')
+    try:
+        p = subprocess.Popen([*runner, '--', 'sh', '-c', cmd], cwd=root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors='replace')
+    except OSError as e:  # the runner cannot start: infrastructure, no verdict
+        print('the remote runner cannot start: %s' % e, file=sys.stderr)
+        return {'code': 75, 'out': '', 'err': '', 't0': t0, 't1': time.time()}
     out, err = p.communicate()
     return {'code': p.returncode, 'out': out, 'err': err, 't0': t0, 't1': time.time()}
 
@@ -81,13 +85,15 @@ def record_timings(path, shards, results):
     path.with_suffix('.tmp').replace(path)
 
 
-def run(root, common, header, plan=partition):
-    """Returns the exit code. header() gives the run line's identity fields (ts, head, tree, base_tip, dirty)."""
+def run(root, common, header, snap=None, plan=partition):
+    """Returns the exit code. header() gives the run line's identity fields (ts, head, tree, base_tip, dirty), taken at the
+    start; snap is the start snapshot (ci_run.snapshot), and a run whose head, tree or status moved has no verdict (75)."""
     t_start = time.time()
+    snap = snap or ci_run.snapshot(root)
     runner = shlex.split(os.environ.get('ORCHESTRA_REMOTE_RUNNER', ''))
     if not runner:
         print('BLOCKED: ORCHESTRA_REMOTE_RUNNER is not set', file=sys.stderr)
-        return 2
+        return 75
     try:
         tests = json.loads((root / '.orchestra/ci.json').read_text())['tests']
         assert '{files}' in tests['cmd'] and all(isinstance(g, str) for g in tests['inventory'])
@@ -114,7 +120,10 @@ def run(root, common, header, plan=partition):
             print('--- shard %d (exit %d) ---\n%s' % (i, r['code'], '\n'.join((r['out'] + r['err']).splitlines()[-TAIL:])))
     if not union_ok:
         print('shards do not cover the inventory exactly once' if files else 'inventory is empty', file=sys.stderr)
-    code = 1 if not union_ok or any(c not in (0, 75) for c in codes) else 75 if 75 in codes else 0
+    changed = ci_run.moved(snap, ci_run.snapshot(root))
+    if changed:
+        print('NO VERDICT: %s while the shards ran; rerun' % changed)
+    code = 75 if changed else 1 if not union_ok or any(c not in (0, 75) for c in codes) else 75 if 75 in codes else 0
     split = [phases(r) for r in results]
     ok = bool(split) and all(split)
     line = {**header(), 'mode': 'remote', 'kind': 'full', 'skipped': [], 'exit': code,
