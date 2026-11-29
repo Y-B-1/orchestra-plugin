@@ -2,10 +2,15 @@
   "setup": [],
   "stages": [
     {"name": "unittest-3.11", "cmd": "python3.11 -m unittest discover -s tests -p 'test_*.py'", "kind": "test", "requires": "python3.11"},
-    {"name": "unittest-3.13", "cmd": "python3.13 -m unittest discover -s tests -p 'test_*.py'", "kind": "test", "requires": "python3.13"},
+    {"name": "unittest-3.13", "cmd": "\"$(command -v python3.13 || uv python find 3.13)\" -m unittest discover -s tests -p 'test_*.py'", "kind": "test", "requires": "uv"},
     {"name": "hooks-json", "cmd": "python3.11 -m json.tool plugins/orchestra/hooks/hooks.json", "kind": "lint", "requires": "python3.11"},
+    {"name": "vendor-check", "cmd": "python3.11 scripts/vendor_check.py", "kind": "lint", "requires": "python3.11"},
     {"name": "typecheck", "cmd": "node_modules/.bin/tsrs --noEmit", "kind": "typecheck", "requires": "node_modules/.bin/tsrs"},
     {"name": "validate-plugin", "cmd": "claude plugin validate --strict plugins/orchestra", "kind": "lint", "requires": "claude"},
-    {"name": "validate-marketplace", "cmd": "claude plugin validate --strict .", "kind": "lint", "requires": "claude"}
+    {"name": "validate-marketplace", "cmd": "claude plugin validate --strict .", "kind": "lint", "requires": "claude"},
+    {"name": "doctor", "cmd": "python3.11 plugins/orchestra/scripts/ci.py doctor", "kind": "lint", "requires": "ruff"},
+    {"name": "ratchet", "cmd": "python3.11 plugins/orchestra/scripts/ci.py ratchet", "kind": "lint", "requires": "python3.11"},
+    {"name": "budget", "cmd": "python3.11 plugins/orchestra/scripts/ci.py budget --ratchet main", "kind": "lint", "requires": ".orchestra/ci-budgets.json"},
+    {"name": "canary", "cmd": "python3.11 plugins/orchestra/scripts/ci.py canary", "kind": "test", "requires": "python3.11"}
   ]
 }
