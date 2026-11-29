@@ -49,17 +49,33 @@ def report_file(words, cwd):
     return cfg.parent / (found.group(2) if found else '.e2e') / 'report.json'
 
 
+def export_report_dir(base):
+    """Point ORCHESTRA_REPORT_DIR at <base>/reports/e2e for the command: a wrapper copies the runner's report.json there."""
+    os.environ['ORCHESTRA_REPORT_DIR'] = str(Path(base) / 'reports' / 'e2e')
+    Path(os.environ['ORCHESTRA_REPORT_DIR']).mkdir(parents=True, exist_ok=True)
+
+
+def fresh_report(words, cwd, since):
+    """The report.json written at or after since: $ORCHESTRA_REPORT_DIR's first, then the runner's own; None when neither is."""
+    here = os.environ.get('ORCHESTRA_REPORT_DIR')
+    for report in (Path(here) / 'report.json' if here else None, report_file(words, cwd)):
+        try:
+            if report and report.stat().st_mtime >= since:
+                return report
+        except OSError:
+            pass
+
+
 def left_out(cmd, cwd, since=0):
     """{'left_out': 0} (after printing the note) when a run scoped only by --changed-since of the agentic runner ran every test in its report,
     written at or after `since` (epoch seconds); else {}. A missing, stale or malformed report gives {}."""
     words = runner_words(script_words(cmd, cwd) or [])
     if words[:2] != ['e2e', 'run'] or scopes(cmd, cwd) != {'--changed-since'}:
         return {}
-    report = report_file(words, cwd)
-    try:
-        if not report or report.stat().st_mtime < since:
-            return {}
-    except OSError:
+    report = fresh_report(words, cwd, since)
+    if not report:
+        if os.path.basename((script_words(cmd, cwd) or [''])[0]) not in ('e2e', 'npx', 'bunx', 'pnpm'):
+            print('gate: the wrapper returned no report.json; the left-out check did not run', file=sys.stderr)
         return {}
     run = lean.read_json(report).get('run')
     results = run.get('results') if isinstance(run, dict) else None

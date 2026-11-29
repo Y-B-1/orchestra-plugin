@@ -133,6 +133,8 @@ def run(kind, mode, seconds, cmd, cwd=None):
               'gate: this e2e command is not scoped. Add --changed-since REF, --grep, --tag or a test file path; the owner allows a full run with ORCHESTRA_E2E_FULL=1.', file=sys.stderr)
         return 3
     started = time.time()
+    if kind == 'e2e':
+        e2e_checks.export_report_dir(file(cwd).parent)
     try:
         rc = lean.run_bounded(seconds, cmd)
     except OSError as err:
@@ -141,17 +143,20 @@ def run(kind, mode, seconds, cmd, cwd=None):
     head, left = lean.git('rev-parse', 'HEAD', cwd=cwd), e2e_checks.left_out(cmd, cwd, started) if kind == 'e2e' else {}
 
     def update(entry):
+        if mode == 'full':
+            entry.pop('claim', None)  # a timeout or kill leaves no claim and no record: a new full run may start
+        if rc == 75:
+            return  # a wrapper's infrastructure failure is no verdict: no run, no full record
         text = shlex.join(cmd)
         runs = entry['runs'] = entry['runs'] if isinstance(entry.get('runs'), dict) else {}
         old = runs.get(kind) if isinstance(runs.get(kind), list) else []
         runs[kind] = [r for r in old if isinstance(r, dict) and r.get('head') == head and r.get('cmd') != text]
         runs[kind].append({'head': head, 'cmd': text, 'exit': rc, 'time': int(time.time()), **left})
         if mode == 'full':
-            entry.pop('claim', None)  # a timeout or kill leaves no claim and no record: a new full run may start
             if rc not in (124, 126, 127) and rc <= 128:  # a timeout, a kill or a command that did not start leaves no verdict
                 entry['full'] = {'head': head, 'exit': rc, 'cmd': text}
 
-    record(cwd, update, kind)
+    record(cwd, update, kind if rc != 75 else None)
     return rc
 
 
