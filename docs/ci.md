@@ -22,6 +22,22 @@ python3 <plugin>/scripts/ci.py verify --merge --pr N           # coming in this 
 - Stages run concurrently. Any failing stage makes the run red, and the summary prints the tail of every failing stage.
 - `requires` is a path (relative to the repo root) or a command on PATH. When it is missing the stage prints `SKIPPED`, is recorded as skipped and never counts as passed.
 
+## JS/TS defaults
+
+Starting points for a JavaScript or TypeScript repo, as stages in `.orchestra/ci.json`. Each is a suggestion: switch to it only after a side-by-side run in your repo. The commands are not run in this repo.
+
+```json
+{"setup": ["bun install --frozen-lockfile"], "stages": [
+  {"name": "lint", "cmd": "oxlint", "kind": "lint", "requires": "oxlint"},
+  {"name": "format", "cmd": "oxfmt --check .", "kind": "format", "requires": "oxfmt"},
+  {"name": "types", "cmd": "tsc --noEmit", "kind": "typecheck", "requires": "tsc"},
+  {"name": "unit", "cmd": "bun run test", "kind": "test", "requires": "bun"}]}
+```
+
+- Install and run scripts with bun (`bun install`, `bun run`).
+- Lint and format with the oxc tools (`oxlint`, `oxfmt`).
+- Type check with TypeScript 7 (`tsc`).
+
 ## Modes
 
 `--full` runs every stage. `--select` (the default) runs the stages a selector picks; with no selector installed it says so and runs everything. A selector is a module `ci_select` with `plan(root, stages)` returning the stages to run or `None`. A budget check is a module `ci_budget` with `over(line)` returning messages for stages over budget; any message turns a green run red. Absent modules do nothing.

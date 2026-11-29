@@ -2,6 +2,16 @@
 
 Release 2.0.0 is described in docs/RELEASE-NOTES-2.0.0.md.
 
+## 3.7.0 — 2026-11-30
+
+Local CI in any repository, three vendored skills and a first-time setup guide. See `docs/release-notes/v3.7.0.md` and `docs/setup.md`. No hosted CI, server or account is needed.
+
+- **New: `ci.py`, local CI.** `run --select` or `--full` runs the stages of `.orchestra/ci.json` at the same time and logs each run inside `.git`. `verify` says whether HEAD has a full green run; `doctor`, `select`, `canary`, `ratchet`, `audit` and `budget` keep it honest. `run --full --remote` uses a runner you name in `ORCHESTRA_REMOTE_RUNNER`; it is optional and never shipped.
+- **New: three vendored skills.** `security-audit`, `untangle-codebase` and `prune-tests` are part of the plugin, byte-identical to upstream (MIT) and checked by `scripts/vendor_check.py`.
+- **New: `stats.py`** prints the count, time and tokens of each agent type in a session.
+- **New: `docs/setup.md`**, the numbered path from install to a green run, with the snippets for your own `CLAUDE.md` and `AGENTS.md`.
+- **Changed: `scripts/check.sh`** runs `ci.py run --full`. A wrapper exit 75 records nothing in the gate, and the Stop hook needs reviewer evidence behind the review line.
+
 ## 3.6.2 — 2026-11-14
 
 Three local checks for agentic e2e in any repository, and the CI rule. See `docs/release-notes/v3.6.2.md`. The checks read local files only: no model call, no package install.

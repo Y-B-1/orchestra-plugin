@@ -2,7 +2,7 @@
 
 Orchestra is a Claude Code plugin for prompts that hold more than one ask. It splits the prompt into asks, runs every independent ask at the same time, reviews the finished work once, and pushes a branch for you to merge. `/orchestra:goal` keeps a session working until every ask is done. One guard blocks merging into the default branch; everything else runs.
 
-Orchestra keeps 3.0's fast design, brings back every 2.15 capability, and holds every engineering capability of mattpocock/skills and pstack (see `docs/COVERAGE.md`), each as an on-demand part: one coordinator skill, twelve agents with a model family and effort each, six role skills and seven shared situation skills (each loaded only when its situation applies), one command, a pre-PR diff scan and three small hooks in standard-library Python (`scripts/lean.py`, `scripts/check.py`). It needs no API key, daemon or extra service.
+Orchestra keeps 3.0's fast design, brings back every 2.15 capability, and holds every engineering capability of mattpocock/skills and pstack (see `docs/COVERAGE.md`), each as an on-demand part: one coordinator skill, twelve agents with a model family and effort each, six role skills and seven shared situation skills (each loaded only when its situation applies), one command, a pre-PR diff scan, three small hooks and a local CI command in standard-library Python (`scripts/lean.py`, `scripts/check.py`, `scripts/ci.py`), plus three vendored skills (`security-audit`, `untangle-codebase`, `prune-tests`, MIT, unchanged from upstream). It needs no API key, daemon or extra service.
 
 ## Install
 
@@ -12,6 +12,8 @@ Prerequisites: Python 3.11 or later, Git and Claude Code.
 claude plugin marketplace add Y-B-1/orchestra-plugin
 claude plugin install orchestra@orchestra-distribution
 ```
+
+First time here? [docs/setup.md](docs/setup.md) is the numbered path from install to a first green local CI run, including where your own `CLAUDE.md` and `AGENTS.md` instructions go.
 
 Updates: Claude Code does not auto-update third-party marketplaces unless you turn it on. In a session run `/plugin`, open the Marketplaces tab, select `orchestra-distribution` and choose Enable auto-update. Without it, run `claude plugin marketplace update orchestra-distribution`, then `claude plugin update orchestra@orchestra-distribution`. A new copy arrives only when the version in `plugin.json` changes, which every release does.
 
@@ -52,6 +54,7 @@ Every skill loads only when its situation applies, so a routine task reads none 
 
 - **Main session only:** `orchestra:orchestra`, the coordinator.
 - **Role skills**, loaded by their agent in the cases its file names: `build` (repair, mechanical, lever, migrate, cleanup and sensitive modes), `review` (lenses: correctness, data and contracts, architecture, standards, tests, security, accessibility, performance), `plan`, `critique`, `investigate` (code, how, why, survey and research modes), `operate`.
+- **Vendored skills**, byte-identical to upstream and checked by `scripts/vendor_check.py`: `security-audit` (Cloudflare, MIT), `untangle-codebase` and `prune-tests` (caldoai, MIT). Orchestra routes to them; licenses are in `plugins/orchestra/THIRD-PARTY-NOTICES`.
 - **Shared situation skills**, for any agent or the main session: `diagnose` (a bug whose cause is unknown), `decide` (conflicting asks, two valid product shapes, a harmful suggestion), `test-quality`, `frontend-proof` (new interactive components, accessibility), `large-work`, `ship` (pull requests, CI, review comments, conflicts), `verify` (driving the real app, flows with many states).
 
 The main session runs on the model and effort you pick. Each agent names a model family (`sonnet`, `opus`, `haiku`, `fable`), which Claude Code resolves to the newest model of that family for your provider, so the matrix follows new releases; on Bedrock, Google Cloud, Foundry and AWS-hosted platforms an alias can resolve to an older model. To pin one agent to an exact model, put a full id such as `claude-opus-5-5` in its `model:` line.
@@ -80,7 +83,7 @@ Context you pay for in every session comes from a short list: the system prompt,
 
 - `/context` shows the breakdown for the current session; `/context all` expands each item. It also warns about context-heavy tools and memory bloat.
 - `/skills` lists skills; press `t` to sort them by token count.
-- `claude plugin details <plugin>` prints a plugin's always-on tokens. Orchestra's always-on cost is fourteen skill descriptions, twelve agent descriptions, one command description and a two-line session-start note. Skill bodies load only when a skill runs.
+- `claude plugin details <plugin>` prints a plugin's always-on tokens. Orchestra's always-on cost is seventeen skill descriptions, twelve agent descriptions, one command description and a two-line session-start note. Skill bodies load only when a skill runs.
 - The script below lists the instruction files, skill and agent descriptions and MCP servers on disk, biggest first. It is standard-library Python and runs on Windows too. Run it from a project root: `python scan.py`.
 
 <details>
@@ -210,7 +213,7 @@ All checks run locally. Before a push, run:
 scripts/check.sh
 ```
 
-It runs the unit tests on Python 3.11 and 3.13 (3.13 through `uv` when it is not on `PATH`), a JSON check of `hooks/hooks.json`, and the strict plugin and marketplace validation. It lists any check it could not run as SKIPPED. Before a release, also run `python3 scripts/live-check.py`: it runs the hooks in three real headless sessions ([live check](docs/live-check.md)). [CI](.github/workflows/ci.yml) runs only when started by hand (Actions, CI, Run workflow). To build the release archives locally, run `python3.11 scripts/build_release.py`.
+It runs `python3.11 plugins/orchestra/scripts/ci.py run --full`, which runs every stage of `.orchestra/ci.json` at the same time (unit tests on Python 3.11 and 3.13, the hooks JSON check, the vendored-skill check, the type check and the strict plugin and marketplace validation) and lists any stage whose tool is missing as SKIPPED, never as passed. `ci.py` is also the local CI for your own repositories: `run --select` runs only the tests a change can affect, `verify` says whether HEAD has a full green run, and `doctor`, `select`, `canary`, `ratchet`, `audit` and `budget` keep it honest. Start with [docs/setup.md](docs/setup.md); the details are in [docs/ci.md](docs/ci.md). Before a release, also run `python3 scripts/live-check.py`: it runs the hooks in three real headless sessions ([live check](docs/live-check.md)). [CI](.github/workflows/ci.yml) runs only when started by hand (Actions, CI, Run workflow), and is the only Windows check. To build the release archives locally, run `python3.11 scripts/build_release.py`.
 
 GitHub supplies an installable marketplace and release archives. Public directory listing requires a separate host submission; publishing this repository does not claim marketplace approval.
 
