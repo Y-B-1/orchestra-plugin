@@ -177,6 +177,12 @@ class Doctor(Case):
         (self.repo / 'hk.pkl').write_text('hooks {\n  ["pre-commit"] {\n    stash = "none"\n  }\n}\n')
         self.assertEqual(ci(self.repo, 'doctor').returncode, 0)
 
+    def test_a_command_built_by_the_shell_is_not_a_gap(self):
+        self.config([{'name': 'sub', 'cmd': '$(command -v python3 || echo python3) -c pass', 'kind': 'test'}])
+        r = ci(self.repo, 'doctor')
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertNotIn('gap  stage sub', r.stdout)
+
     def test_unresolvable_stage_command_is_a_gap(self):
         self.config([{'name': 'x', 'cmd': 'no-such-tool-xyz --go', 'kind': 'lint'}])
         r = ci(self.repo, 'doctor')

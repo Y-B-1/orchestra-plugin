@@ -35,6 +35,8 @@ def resolvable(cmd, root):
         word = shlex.split(cmd)[0]
     except (ValueError, IndexError):
         return False
+    if word[:1] in '$`(':  # the shell builds the command at run time: it cannot be looked up here
+        return True
     return subprocess.run(['sh', '-c', 'command -v "$0" >/dev/null', word], cwd=root).returncode == 0
 
 

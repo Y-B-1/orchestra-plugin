@@ -3,11 +3,11 @@
 ```
 python3 <plugin>/scripts/ci.py run --full                      # run every stage
 python3 <plugin>/scripts/ci.py run --full --remote             # tests on a remote runner (see below)
-python3 <plugin>/scripts/ci.py verify                          # coming in this release
-python3 <plugin>/scripts/ci.py verify --merge --pr N           # coming in this release
+python3 <plugin>/scripts/ci.py verify                          # is HEAD proven? (docs/ci-proof.md)
+python3 <plugin>/scripts/ci.py verify --merge --pr N           # check a PR head, print the merge command
 ```
 
-`run` is the default CI: it runs on your machine, adds no workflow to the repo and needs no service. `verify` and the merge form read the run log and are built by a later change.
+`run` is the default CI: it runs on your machine, adds no workflow to the repo and needs no service. `verify` and the merge form read the run log (see docs/ci-proof.md).
 
 ## Config
 
