@@ -20,7 +20,7 @@ python3 <plugin>/scripts/ci.py verify --merge --pr N           # check a PR head
 - `kind` is one of `lint`, `format`, `typecheck`, `build`, `test`. `cmd` and each `setup` entry run through `sh -c` at the repo root.
 - `setup` commands run in order before the stages; a failing one stops the run (red).
 - Stages run concurrently. Any failing stage makes the run red, and the summary prints the tail of every failing stage.
-- `requires` is a path (relative to the repo root) or a command on PATH. When it is missing the stage prints `SKIPPED`, is recorded as skipped and never counts as passed.
+- `requires` is a path (relative to the repo root), a command on PATH, or (when it holds a space) a shell command that must exit 0. When it is missing the stage prints `SKIPPED`, is recorded as skipped and never counts as passed.
 
 ## JS/TS defaults
 
@@ -54,7 +54,7 @@ Any other subcommand `x` runs `ci_x.main(args)` from the same folder; with no su
 
 ## Remote runner
 
-`ci.py run --full --remote` runs the test stage on a remote runner (for example a cloud VM runner) instead of this machine. It is optional and never shipped: you supply the runner command in the environment variable `ORCHESTRA_REMOTE_RUNNER`. With the variable unset the run exits 2 with `BLOCKED: ORCHESTRA_REMOTE_RUNNER is not set`; it never falls back to a local run. `--remote` needs `--full` and runs only the `tests` block below, not the `stages`.
+`ci.py run --full --remote` runs the test stage on a remote runner (for example a cloud VM runner) instead of this machine. It is optional and never shipped: you supply the runner command in the environment variable `ORCHESTRA_REMOTE_RUNNER`. With the variable unset the run exits 75 (no verdict) with `BLOCKED: ORCHESTRA_REMOTE_RUNNER is not set`; it never falls back to a local run. A runner that cannot start, or any unexpected error in `ci.py run`, also exits 75. `--remote` needs `--full` and runs only the `tests` block below, not the `stages`, so a remote line is fast test feedback and `verify` does not accept it as a proof: run `ci.py run --full` on this machine for the proof. A run whose head, tree or tracked files changed while it ran also exits 75.
 
 Each shard is one call: `$ORCHESTRA_REMOTE_RUNNER -- sh -c CMD`, where `CMD` is the test command for that shard's files. The runner's exit code is the shard's verdict. It may print `orchestra-time <file> <seconds>` lines on stdout, and `orchestra-phase ready <epoch>` then `orchestra-phase run <epoch>` lines on stderr; they fill the per-file timings and `wait_s`, `setup_s`, `run_s` (without both markers `split` is false).
 

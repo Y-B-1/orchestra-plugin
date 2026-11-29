@@ -55,6 +55,14 @@ class CiRun(unittest.TestCase):
         self.assertEqual(line['skipped'], ['ts', 'tool'])
         self.assertIsNone(line['stages']['ts']['exit'])
 
+    def test_a_requires_command_decides_the_skip(self):
+        self.config([{'name': 'yes', 'cmd': 'true', 'kind': 'test', 'requires': 'true --check'},
+                     {'name': 'no', 'cmd': 'exit 1', 'kind': 'test', 'requires': 'false --check'}])
+        r = ci(self.repo, 'run', '--full')
+        self.assertIn('PASS     yes', r.stdout)
+        self.assertIn('SKIPPED  no', r.stdout)
+        self.assertEqual(self.lines()[0]['skipped'], ['no'])
+
     def test_one_line_per_run_with_every_field(self):
         self.config([{'name': 'ok', 'cmd': 'true', 'kind': 'test'}], setup=['true'])
         ci(self.repo, 'run', '--full')

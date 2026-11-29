@@ -17,7 +17,7 @@ The proof is the last full green line in `runs.jsonl` for HEAD (fields in `docs/
 
 Any miss exits 1 and prints the reason: `no full run for HEAD`, `tree differs`, `dirty`, `skipped stages`, `shards`, `main moved: rerun`. An unreachable remote exits 75: no verdict, never green, never red. A later commit, an amend or a merge of the base changes HEAD, so the proof must be rerun.
 
-`verify --push` runs nothing and passes on any green line for HEAD, select runs included. Use it in a pre-push hook after `ci.py run --select`.
+`verify --push` runs nothing and passes on a green `select` or `full` line for HEAD with a clean tree equal to HEAD's tree; canary and remote lines never count. A `remote` line is also no proof for `verify`. Use it in a pre-push hook after `ci.py run --select`.
 
 `verify --merge --pr N` runs nothing: it applies every `verify` condition to the run log, reads the PR head with `gh pr view`, requires it to equal HEAD, then prints `gh pr merge N --merge --match-head-commit <sha>`. The owner runs it; Orchestra never merges. An unreadable PR exits 75.
 

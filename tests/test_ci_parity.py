@@ -41,7 +41,7 @@ def fake(directory, name, body):
 
 
 class PythonResolverTest(unittest.TestCase):
-    """scripts/py_for.sh 3.13 ARGS: python3.13 on PATH, else the one `uv python find 3.13` names, else SKIPPED with exit 0."""
+    """scripts/py_for.sh 3.13 ARGS: python3.13 on PATH, else the one `uv python find 3.13` names, else exit 1 (the stage requires it, so it is SKIPPED)."""
     def run_with(self, *tools):
         with tempfile.TemporaryDirectory() as d:
             for name, body in tools:
@@ -58,15 +58,14 @@ class PythonResolverTest(unittest.TestCase):
             r = self.run_with(('uv', 'echo %s' % target))
         self.assertEqual((r.returncode, r.stdout.strip()), (0, 'uv-python -m unittest x'))
 
-    def test_neither_is_skipped_with_exit_0_never_127(self):
+    def test_neither_exits_1_so_the_stage_is_recorded_as_skipped(self):
         r = self.run_with(('uv', 'exit 1'))
-        self.assertEqual(r.returncode, 0)
-        self.assertIn('SKIPPED', r.stdout)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn('not found', r.stdout + r.stderr)
 
-    def test_no_uv_and_no_python313_is_skipped(self):
+    def test_no_uv_and_no_python313_exits_1(self):
         r = self.run_with()
-        self.assertEqual(r.returncode, 0)
-        self.assertIn('SKIPPED', r.stdout)
+        self.assertEqual(r.returncode, 1)
 
 
 class SelectMatchesFullTest(unittest.TestCase):
@@ -75,7 +74,7 @@ class SelectMatchesFullTest(unittest.TestCase):
         narrowed = json.loads((ROOT / '.orchestra/ci-select.json').read_text())['cmds']['unittest-3.13']
         resolver = lambda cmd: re.match(r'^(.*?)\s+-m\s+unittest\b', cmd).group(1)
         self.assertEqual(resolver(narrowed), resolver(full['cmd']))
-        self.assertEqual(full['requires'], 'scripts/py_for.sh')
+        self.assertEqual(full['requires'], 'scripts/py_for.sh 3.13 -c pass')
         self.assertIn('scripts/py_for.sh 3.13', narrowed)
 
 

@@ -1,7 +1,7 @@
 """ci.py: local CI. `ci.py run [--select|--full]` runs the stages of .orchestra/ci.json concurrently and appends one line to
 <git common dir>/orchestra/ci/runs.jsonl (see docs/ci.md). Any other subcommand x runs ci_x.main(args).
 Exit: 0 green, 1 red, 2 usage or config, 75 infrastructure only (no verdict), 143 cancelled by a newer run."""
-import importlib, json, shutil, sys, tempfile, time, traceback
+import importlib, json, shutil, subprocess, sys, tempfile, time, traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,7 +35,12 @@ def header(root):
 
 
 def met(requires, root):
-    return not requires or (root / requires).exists() or shutil.which(requires) is not None
+    """A file, a command on PATH, or (when it holds a space) a shell command that exits 0."""
+    if not requires:
+        return True
+    if ' ' in requires:
+        return subprocess.run(requires, shell=True, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    return (root / requires).exists() or shutil.which(requires) is not None
 
 
 def run(args):
