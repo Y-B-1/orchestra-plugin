@@ -139,6 +139,22 @@ class Canary(Scratch):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn('FAIL unmapped_forces_full', r.stdout)
 
+    def test_fails_when_the_test_command_is_broken_so_the_expected_test_never_ran(self):
+        self.write('.orchestra/ci-select.json', json.dumps({**CONF, 'cmds': {'unit': sys.executable + ' -m no_such_module_at_all {modules}'}}))
+        git(self.repo, 'commit', '-q', '-am', 'broken command')
+        r = ci(self.repo, 'canary')
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('FAIL expected_test_passes_clean', r.stdout)
+
+    def test_fails_when_the_expected_test_does_not_import_the_mutated_file(self):
+        conf = {**CONF, 'owners': [{'src': 'lib/engine.py', 'tests': ['tests/test_util.py']}], 'canary': {'file': 'lib/engine.py', 'expect': 'tests/test_util.py'}}
+        self.write('.orchestra/ci-select.json', json.dumps(conf))
+        git(self.repo, 'commit', '-q', '-am', 'test that does not import the file')
+        r = ci(self.repo, 'canary')
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('FAIL expected_test_fails', r.stdout)
+        self.assertIn('PASS expected_test_passes_clean', r.stdout)
+
 
 class Ratchet(Scratch):
     def add_tests(self, lines):
