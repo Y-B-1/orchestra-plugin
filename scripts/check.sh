@@ -38,6 +38,7 @@ else
 fi
 
 run hooks-json "$py311" -m json.tool plugins/orchestra/hooks/hooks.json
+run vendor-check "$py311" scripts/vendor_check.py
 
 if [ -x node_modules/.bin/tsrs ]; then
   run typecheck node_modules/.bin/tsrs --noEmit
