@@ -3,6 +3,7 @@ import collections, fnmatch, json, re, subprocess, sys
 from pathlib import Path
 
 from lean import default_branch, git, usage
+from spread import spread
 
 REASON = 'needs a reason in the report'
 # Suppressions count in any file; skips that collide with application code (`rows.skip(n)`) count in test files only.
@@ -32,7 +33,7 @@ SENSITIVE = {'auth', 'oauth', 'login', 'session', 'token', 'secret', 'password',
              'webhook', 'middleware', 'migration', 'jwt', 'csrf', 'rbac', 'acl', 'security', 'signin', 'signup', 'admin', 'stripe'}  # singular: words() strips a trailing s
 SENSITIVE_PREFIX = ('auth', 'polic', 'encrypt', 'credential')
 NOT_AUTH = {'author', 'authored', 'authoring', 'authority'}
-KINDS = ('size', 'test-weakened', 'skipped-test', 'self-mock', 'debug', 'rules', 'sensitive', 'secret', 'test-count')
+KINDS = ('size', 'test-weakened', 'skipped-test', 'self-mock', 'debug', 'rules', 'sensitive', 'secret', 'test-count', 'spread')
 TEST_GROWTH = 5
 TIMEOUT = re.compile(r'timeout\W{0,4}(\d[\d_]*)', re.I)
 IS_TEST = re.compile(r'(^|/)(tests?/|__tests__/|test_[^/]*$|conftest\.py$|[^/]*_test\.[^/]*$|[^/]*Tests?\.(java|kt)$|[^/]*\.(test|spec|cy)\.|[^/]*_spec\.|(e2e|spec|cypress)/)')
@@ -271,6 +272,8 @@ def check(base, max_lines=500, cwd=None):
     if added - gone > TEST_GROWTH:
         add('test-count', grew[0][0], None, f"{added} tests added, {gone} removed (net +{added - gone}): each added test must prove a behavior no existing test proves"
             f"; most growth: {', '.join(f'{p} (+{n})' for p, n in grew)}; the reviewer loads the tests lens")
+    for msg in spread((p for p, i in files.items() if not i['deleted']), sha, cwd):  # findings never block
+        add('spread', '.', None, msg)
     out.sort(key=lambda f: (KINDS.index(f['kind']), f['path'], f['line'] or 0))
     return {'base': sha, 'how': how, 'files': len(files), 'added': sum(len(i['add']) for i in files.values()),
             'removed': sum(len(i['rem']) for i in files.values()),

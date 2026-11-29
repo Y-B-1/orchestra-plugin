@@ -166,7 +166,8 @@ class Check(unittest.TestCase):
                 ('secret', 'keys.md', 1), ('test-weakened', '__snapshots__/a.snap', None), ('test-weakened', 'weak/pyproject.toml', None),
                 ('self-mock', 'm.test.ts', 1), ('self-mock', 't.py', 1), ('self-mock', 't.py', 2), ('self-mock', 't.py', 3), ('self-mock', 't.py', 6),
                 ('debug', 'app.py', 2), ('debug', 'app.py', 3), ('debug', 'a.js', 1), ('debug', 'a.js', 2), ('rules', 'AGENTS.md', None),
-                ('sensitive', 'src/auth/x.py', None), ('sensitive', 'cypress/e2e/login.cy.ts', None), ('sensitive', 'e2e/login.ts', None), ('sensitive', '.env.local', None)}
+                ('sensitive', 'src/auth/x.py', None), ('sensitive', 'cypress/e2e/login.cy.ts', None), ('sensitive', 'e2e/login.ts', None), ('sensitive', '.env.local', None),
+                ('spread', '.', None)}  # 25+ files in 10+ folders
         self.assertEqual(self.found(), want)
 
     def test_size_flags_a_new_file_past_the_budget_except_lockfiles_data_binary_generated_and_waived(self):
