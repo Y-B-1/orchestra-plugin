@@ -138,6 +138,21 @@ class Verify(Case):
         r = self.verify('--push')
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
+    def test_push_counts_only_clean_select_or_full_lines_of_this_tree(self):
+        ci(self.repo, 'run', '--select')
+        good = json.loads(self.log().read_text().splitlines()[-1])
+        for field, value in (('kind', 'canary'), ('dirty', True), ('tree', '0' * 40)):
+            with self.subTest(field):
+                self.log().write_text(json.dumps({**good, field: value}) + '\n')
+                self.assert_red(self.verify('--push'), 'no green run')
+        self.log().write_text(json.dumps(good) + '\n')
+        self.assertEqual(self.verify('--push').returncode, 0)
+
+    def test_a_remote_line_is_not_a_proof(self):
+        self.green_full()
+        self.append(mode='remote')
+        self.assert_red(self.verify(), 'remote')
+
     def test_old_canary_only_warns(self):
         self.green_full()
         old = (datetime.now(timezone.utc) - timedelta(days=8)).strftime('%Y-%m-%dT%H:%M:%SZ')

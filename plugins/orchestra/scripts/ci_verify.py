@@ -1,6 +1,6 @@
 """ci.py verify: is HEAD proven by a full green local run (see docs/ci-proof.md)?
   verify                    the last full green line for HEAD, a gate record, and an unmoved default branch: exit 0
-  verify --push             any green line for HEAD (for a pre-push hook); runs nothing
+  verify --push             any green select or full line for HEAD's tree, clean (for a pre-push hook); runs nothing
   verify --merge --pr N     verify, then check the PR head equals HEAD and print the gh merge command (never runs it)
 Exit: 0 proven, 1 not proven (the reason is printed), 2 usage, 75 the remote or gh could not be reached (no verdict)."""
 import subprocess, sys
@@ -44,6 +44,8 @@ def stale(line, now):
 
 def proof_problem(line, root, head):
     """Why a green full line for HEAD is not a proof, or ''."""
+    if line.get('mode') == 'remote':
+        return 'remote run: it ran only the tests, not every stage, so it is no proof; run ci.py run --full locally'
     if line.get('tree') != git('rev-parse', 'HEAD^{tree}', cwd=root):
         return 'tree differs from HEAD'
     if line.get('dirty'):
@@ -102,7 +104,9 @@ def main(args):
         return 2
     runs = ci_log.read(Path(root, git('rev-parse', '--git-common-dir', cwd=root)).resolve() / 'orchestra/ci/runs.jsonl')
     if push:
-        ok = any(r.get('head') == head and r.get('exit') == 0 for r in runs)
+        tree = git('rev-parse', 'HEAD^{tree}', cwd=root)
+        ok = any(r.get('head') == head and r.get('kind') in ('select', 'full') and r.get('dirty') is False
+                 and r.get('tree') == tree and r.get('exit') == 0 for r in runs)
         print('ok: a green run exists for HEAD' if ok else 'not proven: no green run for HEAD: ci.py run --select', file=sys.stdout if ok else sys.stderr)
         return 0 if ok else 1
     canary = [r for r in runs if r.get('kind') == 'canary']
