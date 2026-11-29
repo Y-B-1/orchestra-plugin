@@ -134,6 +134,7 @@ def transcript_spans(run):
 def stream_metrics(run):
     spans, tools, result, t_start, t_end, cost = {}, {}, {}, None, None, 0.0
     first_dispatch = last_push = None
+    msg_usage = {}  # message id -> its last usage record: streamed partial messages repeat the id
     for line in open(run / 'stream.jsonl'):
         try:
             r = json.loads(line)
@@ -153,6 +154,8 @@ def stream_metrics(run):
             s = spans.setdefault(pid, [t, t])
             s[0], s[1] = min(s[0], t), max(s[1], t)
         if r.get('type') == 'assistant':
+            if r['message'].get('id') and r['message'].get('usage'):
+                msg_usage[r['message']['id']] = r['message']['usage']
             for c in r['message'].get('content', []):
                 if c.get('type') == 'tool_use':
                     name = c['name']
@@ -174,10 +177,13 @@ def stream_metrics(run):
         cur += d
         peak = max(peak, cur)
     done = last_push or wall
+    tokens = {k: sum(u.get(f) or 0 for u in msg_usage.values()) for k, f in (
+        ('input', 'input_tokens'), ('output', 'output_tokens'),
+        ('cache_write', 'cache_creation_input_tokens'), ('cache_read', 'cache_read_input_tokens'))}
     return dict(wall_s=round(wall, 1), done_s=done, cost_usd=round(cost, 2), turns=result.get('num_turns'),
                 is_error=result.get('is_error'), subtype=result.get('subtype'), agents=len(spans),
                 agent_busy_s=round(busy, 1), parallelism=round(busy / (last_push or wall), 2) if wall else None,
-                peak_agents=peak, first_dispatch_s=first_dispatch, tools=tools,
+                peak_agents=peak, first_dispatch_s=first_dispatch, tools=tools, tokens=tokens,
                 final_message=(result.get('result') or '')[-4000:])
 
 
@@ -330,7 +336,7 @@ def report():
             continue
         s, j = json.loads((run / 'score.json').read_text()), json.loads((run / 'judge.json').read_text())
         asks = j.get('asks', [])
-        rows.append(dict(run=run.name, done_min=round(s['stream']['done_s'] / 60, 1), wall_min=round(s['stream']['wall_s'] / 60, 1), cost=s['stream']['cost_usd'],
+        rows.append(dict(run=run.name, done_min=round(s['stream']['done_s'] / 60, 1), wall_min=round(s['stream']['wall_s'] / 60, 1), cost=s['stream']['cost_usd'], tokens=s['stream'].get('tokens'),
                          par=s['stream']['parallelism'], peak=s['stream']['peak_agents'],
                          hidden=f"{s['hidden']['passed']}/{s['hidden']['total']}",
                          rubric='%s/%s' % rubric_rows(run.name.rsplit('-', 2)[1], asks),
