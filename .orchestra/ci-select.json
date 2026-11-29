@@ -1,0 +1,30 @@
+{
+  "owners": [
+    {"src": "plugins/orchestra/scripts/ci.py", "tests": ["tests/test_ci.py"]},
+    {"src": "plugins/orchestra/scripts/ci_log.py", "tests": ["tests/test_ci.py"]},
+    {"src": "plugins/orchestra/scripts/ci_select.py", "tests": ["tests/test_ci_select.py"]},
+    {"src": "plugins/orchestra/scripts/ci_canary.py", "tests": ["tests/test_ci_select.py"]},
+    {"src": "plugins/orchestra/scripts/ci_ratchet.py", "tests": ["tests/test_ci_select.py"]},
+    {"src": "plugins/orchestra/scripts/gate.py", "tests": ["tests/test_gate.py", "tests/test_gate_wrapper.py"]},
+    {"src": "plugins/orchestra/scripts/gate_scope.py", "tests": ["tests/test_gate.py", "tests/test_gate_wrapper.py"]},
+    {"src": "plugins/orchestra/scripts/procs.py", "tests": ["tests/test_gate.py", "tests/test_lean.py"]},
+    {"src": "plugins/orchestra/scripts/owns.py", "tests": ["tests/test_gate.py", "tests/test_check.py"]},
+    {"src": "plugins/orchestra/skills/*", "tests": ["tests/test_layout.py", "tests/test_vendor.py"]},
+    {"src": "plugins/orchestra/agents/*", "tests": ["tests/test_layout.py"]},
+    {"src": "plugins/orchestra/commands/*", "tests": ["tests/test_layout.py"]},
+    {"src": "plugins/orchestra/.claude-plugin/*", "tests": ["tests/test_layout.py"]},
+    {"src": ".claude-plugin/*", "tests": ["tests/test_layout.py"]},
+    {"src": "bench/bench.py", "tests": ["tests/test_bench.py"]}
+  ],
+  "rerun_all": [
+    "plugins/orchestra/scripts/lean.py", "tests/support.py", "plugins/orchestra/hooks/*", ".orchestra/*",
+    "scripts/check.sh", "package-lock.json", "package.json"
+  ],
+  "always": ["tests/test_layout.py"],
+  "ignore": ["docs/*", "*.md", "LICENSE", "plugins/orchestra/LICENSE", ".gitignore"],
+  "cmds": {
+    "unittest-3.11": "python3.11 -m unittest {modules}",
+    "unittest-3.13": "python3.13 -m unittest {modules}"
+  },
+  "canary": {"file": "plugins/orchestra/scripts/ci_log.py", "expect": "tests/test_ci.py"}
+}
