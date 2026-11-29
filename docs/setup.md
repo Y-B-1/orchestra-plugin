@@ -21,7 +21,7 @@ export ORCH="$(ls -d ~/.claude/plugins/cache/orchestra-distribution/orchestra/* 
 
 ## 3. Set up local CI in your repository
 
-Local CI is the default: `ci.py` runs your checks on your machine and records the result inside `.git`. From your repo root, run `python3 "$ORCH/scripts/ci.py" doctor`. Without a config it prints `gap  config: .orchestra/ci.json is missing or invalid`. Create that file: `setup` commands run first, in order; `stages` run at the same time; `kind` is `lint`, `format`, `typecheck`, `build` or `test`; a stage whose `requires` (a path or a command) is missing prints `SKIPPED` and never counts as passed.
+Local CI is the default: `ci.py` runs your checks on your machine and records the result inside `.git`. From your repo root, run `python3 "$ORCH/scripts/ci.py" doctor`. Without a config it prints `gap  config: .orchestra/ci.json is missing or invalid`. Create that file: `setup` commands run first, in order; `stages` run at the same time; `kind` is `lint`, `format`, `typecheck`, `build` or `test`; a stage whose `requires` (a path, a command on PATH, or a shell command that must exit 0 within 10 seconds) is missing prints `SKIPPED` and never counts as passed.
 
 A small JavaScript repo:
 ```json
@@ -63,7 +63,7 @@ Per project, in `AGENTS.md` at the repo root (Claude Code reads it when there is
 ```md
 ## Checks
 - Fast, before a commit: `python3 "$ORCH/scripts/ci.py" run --select`.
-- Full, before a push: `python3 "$ORCH/scripts/lean.py" gate unit --full -- python3 "$ORCH/scripts/ci.py" run --full` (for e2e, `gate e2e` or `gate skip e2e REASON`), then `python3 "$ORCH/scripts/ci.py" verify` must exit 0. After a later commit, run `gate unit --scoped -- python3 "$ORCH/scripts/ci.py" run --full` again.
+- Full, before a push: `python3 "$ORCH/scripts/lean.py" gate unit --full -- python3 "$ORCH/scripts/ci.py" run --full` (for e2e, `gate e2e` or `gate skip e2e REASON`), then `python3 "$ORCH/scripts/ci.py" verify` must exit 0. After a later commit, run `gate unit --scoped -- python3 "$ORCH/scripts/ci.py" run --full` and the e2e gate or skip again.
 - No hosted CI workflow: local proof is the default.
 ```
 Starting points: [examples/global-CLAUDE.md](../examples/global-CLAUDE.md) and [examples/project-AGENTS.md](../examples/project-AGENTS.md).

@@ -1,5 +1,5 @@
 """The Stop hook wants evidence that a reviewer ran, not only the ledger line "- [x] review: clean"."""
-import json, os, tempfile, time
+import json, os, subprocess, tempfile, time
 from pathlib import Path
 from unittest import mock
 
@@ -76,6 +76,13 @@ class ReviewProofTest(Repo):
                 self.agent('orchestra:reviewer', {'type': 'assistant', 'message': {'stop_reason': 'tool_use', 'content': [
                     {'type': 'tool_use', 'name': 'StructuredOutput', 'input': args}]}})
                 self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])
+
+    def test_a_rebase_that_moves_the_commit_time_does_not_void_a_review(self):
+        later = str(int(time.time()) + 3600)
+        subprocess.run(['git', 'commit', '-q', '--amend', '--no-edit', '--allow-empty'], cwd=self.repo, check=True,
+                       env={**os.environ, 'GIT_COMMITTER_DATE': later})  # the author time stays; the commit time moves an hour on
+        self.agent('orchestra:reviewer', SUBMIT)
+        self.assertIsNone(self.stop_with(REVIEWED))
 
     def test_a_clean_structured_output_with_clean_true_proves_it(self):
         self.agent('orchestra:reviewer', {'type': 'assistant', 'message': {'stop_reason': 'tool_use', 'content': [

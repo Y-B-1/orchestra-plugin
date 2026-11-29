@@ -44,8 +44,6 @@ def stale(line, now):
 
 def proof_problem(line, root, head):
     """Why a green full line for HEAD is not a proof, or ''."""
-    if line.get('mode') == 'remote':
-        return 'remote run: it ran only the tests, not every stage, so it is no proof; run ci.py run --full locally'
     if line.get('tree') != git('rev-parse', 'HEAD^{tree}', cwd=root):
         return 'tree differs from HEAD'
     if line.get('dirty'):

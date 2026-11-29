@@ -36,7 +36,7 @@ class KillAndRequires(unittest.TestCase):
     def test_a_requires_command_that_hangs_times_out_as_unmet(self):
         started = time.time()
         with mock.patch.object(ci_module, 'REQUIRES_TIMEOUT', 0.3):
-            self.assertFalse(ci_module.met('sleep 30 x', Path('.')))
+            self.assertFalse(ci_module.met('sleep 30; true', Path('.')))
         self.assertLess(time.time() - started, 5)
 
     def test_a_stage_that_rewrites_a_tracked_file_names_it(self):
