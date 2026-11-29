@@ -190,11 +190,13 @@ class SkillTest(unittest.TestCase):
                 self.assertLessEqual(len(ref.read_text().splitlines()), 100)
 
     def test_no_plugin_file_names_a_repo_only_path(self):
-        """An installed plugin has no plugins/orchestra/ folder; pointers use <plugin>/skills/..."""
+        """An installed plugin has no plugins/orchestra/ or docs/ folder; pointers use <plugin>/skills/..."""
         for f in sorted(PLUGIN.rglob('*.md')):
             for n, line in enumerate(f.read_text().splitlines(), 1):
                 with self.subTest(f'{f.relative_to(PLUGIN)}:{n}'):
                     self.assertNotIn('plugins/orchestra/', line)
+                    for doc in re.findall(r'(?<![\w/.-])docs/[\w./-]+', line):
+                        self.assertFalse((ROOT / doc.rstrip('.')).exists(), f'{doc} is a package-repo file the install does not ship')
 
     def test_every_reference_path_resolves(self):
         """A pointer to a reference file that does not exist sends an agent looking for nothing."""
@@ -218,12 +220,14 @@ class SkillTest(unittest.TestCase):
         readers = (PLUGIN / 'skills/orchestra/SKILL.md').read_text() + ''.join(
             f.read_text() for f in (PLUGIN / 'agents').glob('*.md'))
         for d in sorted((PLUGIN / 'skills').iterdir()):
-            if not d.is_dir() or d.name in EXEMPT:
+            if not d.is_dir():
                 continue
             with self.subTest(d.name):
-                text = (d / 'SKILL.md').read_text()
                 fields = frontmatter(d / 'SKILL.md')
                 self.assertEqual(fields.get('name'), d.name)
+                if d.name in EXEMPT:
+                    continue
+                text = (d / 'SKILL.md').read_text()
                 if d.name != 'orchestra':
                     self.assertTrue('Load when' in fields.get('description', ''), 'a skill without a narrow trigger')
                 self.assertLessEqual(len(text.splitlines()), 200 if d.name == 'orchestra' else 70)

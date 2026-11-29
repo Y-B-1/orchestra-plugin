@@ -32,5 +32,11 @@ class FreshTest(unittest.TestCase):
         p = self.run_fresh(f'- from: a.txt@{self.sha}\n- from: b.txt@{self.sha}\n')
         self.assertEqual((p.returncode, p.stdout), (1, f'stale: a.txt@{self.sha}\n'))
 
+    def test_a_path_missing_at_the_sha_or_at_head_is_stale(self):
+        git(self.repo, 'rm', '-q', 'b.txt')
+        git(self.repo, 'commit', '-q', '-m', 'drop b')
+        p = self.run_fresh(f'- from: no/such.py@{self.sha}\n- from: b.txt@{self.sha}\n')
+        self.assertEqual((p.returncode, p.stdout), (1, f'stale: no/such.py@{self.sha}\nstale: b.txt@{self.sha}\n'))
+
     def test_a_file_with_no_items_exits_2(self):
         self.assertEqual(self.run_fresh('nothing listed here\n').returncode, 2)

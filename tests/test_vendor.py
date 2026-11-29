@@ -1,4 +1,5 @@
 """The vendored skills stay byte-identical to upstream: scripts/vendor_check.py compares them with plugins/orchestra/skills/VENDORED.json."""
+import hashlib
 import json
 import shutil
 import subprocess
@@ -11,6 +12,11 @@ ROOT = Path(__file__).resolve().parents[1]
 CHECK = ROOT / 'scripts/vendor_check.py'
 SKILLS = 'plugins/orchestra/skills'
 VENDORED = ('security-audit', 'untangle-codebase', 'prune-tests')
+
+# sha256 of VENDORED.json: any change to a vendored file or its lock line needs a visible edit here. Upstream commits:
+# cloudflare/security-audit-skill c1c8a8c1471069fb0e188eeaff69b8e8db6564a8 (security-audit),
+# caldoai/skills d5b68dace378219890d821adb3685538e2c69b04 (untangle-codebase, prune-tests).
+LOCK_SHA256 = '1ae0e33f3bf3f091ce2b707d52a67e9b2c32c3bb0c1139d44b6c800e98a98fd8'
 
 
 def run(root):
@@ -78,6 +84,8 @@ class RepoTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         lock = json.loads((ROOT / SKILLS / 'VENDORED.json').read_text())
         self.assertEqual(sorted(lock['skills']), sorted(VENDORED))
+        self.assertEqual(hashlib.sha256((ROOT / SKILLS / 'VENDORED.json').read_bytes()).hexdigest(), LOCK_SHA256,
+                         'VENDORED.json changed: re-vendor from the upstream commits named above LOCK_SHA256 and update it')
         for name, entry in lock['skills'].items():
             self.assertRegex(entry['commit'], r'^[0-9a-f]{40}$', name)
             self.assertEqual(entry['license'], 'MIT', name)

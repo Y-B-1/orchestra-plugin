@@ -2,17 +2,18 @@
 """Evidence that a reviewer ran, for the Stop hook: the ledger line "- [x] review: clean" is text anyone can write.
 
 unproven(cwd, session, ledger) returns None when the proof holds or cannot be checked, else the message to block with.
-Proof is either (a) a finished subagent (Task or Workflow) whose agent-*.meta.json agentType starts with
-orchestra:reviewer, found under any session folder of the session's project, or (b) a ledger line "run: <taskId> review"
+Proof is either (a) a finished subagent (Task or Workflow) of THIS session whose agent-*.meta.json agentType starts
+with orchestra:reviewer, written after the branch's first commit and not ending in a BLOCKED verdict (it finished by
+ending its turn or by its StructuredOutput call), or (b) a ledger line "run: <taskId> review"
 (the delegate form of other hosts) plus a delegate_task call in a transcript of the project whose task starts with
 "Role: reviewer". Any error reading transcripts means no block: a hook must never wedge a session."""
-import json, os
+import json, os, re, subprocess
 from pathlib import Path
-import re
 
 REVIEWER = 'orchestra:reviewer'
+BASE = re.compile(r'^base: (\w\S*)(?: \((\w+)\))?', re.M)
 RUN_LINE = re.compile(r'^\s*(?:[-*]\s+)?run: +\S+ +review\b', re.M)
-MESSAGE = ('no reviewer evidence: "review: clean" needs a finished orchestra:reviewer subagent in this project, '
+MESSAGE = ('no reviewer evidence: "review: clean" needs a finished orchestra:reviewer subagent of this session from after the first commit of the branch, '
            'or a "run: <taskId> review" line after a delegate_task whose task starts "Role: reviewer"')
 
 
@@ -24,8 +25,9 @@ def project_dir(session):
     return None
 
 
-def last_assistant_ended(f):
-    """True when the last assistant record of transcript F ended its turn."""
+def finished(f):
+    """True when the last assistant record of transcript F ended its turn, or ended with a StructuredOutput call
+    whose verdict is not BLOCKED (a Workflow agent finishes that way)."""
     with open(f, 'rb') as fh:
         fh.seek(0, os.SEEK_END)
         fh.seek(max(0, fh.tell() - 65536))
@@ -37,16 +39,36 @@ def last_assistant_ended(f):
             continue  # the first line of a tail read may be cut
         message = row.get('message') if isinstance(row, dict) else None
         if row.get('type') == 'assistant' and isinstance(message, dict):
-            return message.get('stop_reason') == 'end_turn'
+            if message.get('stop_reason') == 'end_turn':
+                return True
+            for block in message.get('content') if isinstance(message.get('content'), list) else []:
+                if isinstance(block, dict) and block.get('name') == 'StructuredOutput':
+                    args = block.get('input') if isinstance(block.get('input'), dict) else {}
+                    return not any(str(args.get(k, '')).upper() == 'BLOCKED' for k in ('verdict', 'status'))
+            return False
     return False
 
 
-def finished_reviewer(project):
-    for meta in project.rglob('subagents/**/agent-*.meta.json'):
+def branch_start(cwd, ledger):
+    """Commit time (epoch seconds) of the first commit past the work's base, or 0 when it cannot be told."""
+    def git(*args):
+        return subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True).stdout.strip()
+    base = BASE.search(ledger)
+    for ref in ([base.group(2) or base.group(1)] if base else []) + [
+            p + n for n in ('main', 'master', 'trunk') for p in ('refs/remotes/origin/', 'refs/heads/')]:
+        if git('rev-parse', '--verify', '--quiet', ref + '^{commit}'):
+            first = git('log', '--reverse', '--format=%ct', ref + '..HEAD').splitlines()
+            return int(first[0]) if first else 0
+    return 0
+
+
+def finished_reviewer(folder, since):
+    """True when a reviewer under FOLDER (this session's subagents) finished after SINCE."""
+    for meta in folder.rglob('agent-*.meta.json'):
         kind = json.loads(meta.read_text(errors='replace')).get('agentType')
-        if isinstance(kind, str) and kind.startswith(REVIEWER):
+        if isinstance(kind, str) and kind.startswith(REVIEWER) and meta.stat().st_mtime >= since:
             transcript = meta.with_name(meta.name[:-len('.meta.json')] + '.jsonl')
-            if transcript.is_file() and last_assistant_ended(transcript):
+            if transcript.is_file() and finished(transcript):
                 return True
     return False
 
@@ -72,7 +94,7 @@ def unproven(cwd, session, ledger):
     """MESSAGE when a review line stands with no reviewer evidence; None when proven or not checkable."""
     try:
         project = project_dir(session) if session else None
-        if project is None or finished_reviewer(project):
+        if project is None or finished_reviewer(project / session / 'subagents', branch_start(cwd, ledger)):
             return None
         if RUN_LINE.search(ledger) and delegated_reviewer(project):
             return None

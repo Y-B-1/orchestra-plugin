@@ -1,5 +1,5 @@
 """The Stop hook wants evidence that a reviewer ran, not only the ledger line "- [x] review: clean"."""
-import json, os, tempfile
+import json, os, tempfile, time
 from pathlib import Path
 from unittest import mock
 
@@ -8,6 +8,10 @@ from tests.test_lean import REVIEWED, Repo
 
 SESSION = 's1'
 END = {'type': 'assistant', 'message': {'stop_reason': 'end_turn'}}
+SUBMIT = {'type': 'assistant', 'message': {'stop_reason': 'tool_use', 'content': [
+    {'type': 'tool_use', 'name': 'StructuredOutput', 'input': {'status': 'clean'}}]}}
+BLOCKED = {'type': 'assistant', 'message': {'stop_reason': 'tool_use', 'content': [
+    {'type': 'tool_use', 'name': 'StructuredOutput', 'input': {'status': 'BLOCKED'}}]}}
 DELEGATE = {'type': 'assistant', 'message': {'content': [
     {'type': 'tool_use', 'name': 'delegate_task', 'input': {'task': 'Role: reviewer\nReview the diff'}}]}}
 
@@ -35,18 +39,38 @@ class ReviewProofTest(Repo):
         self.ledger('- [x] A1: done\n' + ledger, session=SESSION)
         return self.stop(session_id=SESSION, transcript_path=str(self.main))
 
-    def agent(self, kind, *rows, session='other'):
-        """A subagent of KIND, as a Workflow nests it, under another session folder of the same project."""
+    def agent(self, kind, *rows, session=SESSION, age=0):
+        """A subagent of KIND, as a Workflow nests it, under a session folder of the project; its meta file is AGE seconds old."""
         d = self.project / session / 'subagents' / 'workflows' / 'w1'
-        write(d / 'agent-a1.jsonl', *rows)
-        (d / 'agent-a1.meta.json').write_text(json.dumps({'agentType': kind}))
+        transcript = write(d / 'agent-a1.jsonl', *rows)
+        meta = d / 'agent-a1.meta.json'
+        meta.write_text(json.dumps({'agentType': kind}))
+        now = time.time()
+        os.utime(meta, (now - age, now - age))
+        os.utime(transcript, (now - 700, now - 700))  # a transcript idle past LIVE_WORKER_SECONDS is not a running worker
 
     def test_a_review_line_with_no_reviewer_transcript_blocks(self):
         self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])
 
-    def test_a_finished_reviewer_in_any_session_of_the_project_passes(self):
+    def test_a_finished_reviewer_of_this_session_passes(self):
         self.agent('orchestra:reviewer-light', END)
         self.assertIsNone(self.stop_with(REVIEWED))
+
+    def test_a_workflow_reviewer_ending_with_its_structured_output_is_finished(self):
+        self.agent('orchestra:reviewer', SUBMIT)
+        self.assertIsNone(self.stop_with(REVIEWED))
+
+    def test_a_blocked_review_does_not_prove_a_clean_line(self):
+        self.agent('orchestra:reviewer', BLOCKED)
+        self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])
+
+    def test_a_reviewer_of_another_session_does_not_prove_this_review(self):
+        self.agent('orchestra:reviewer', END, session='other')
+        self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])
+
+    def test_a_reviewer_older_than_the_branch_does_not_prove_this_review(self):
+        self.agent('orchestra:reviewer', END, age=7200)
+        self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])
 
     def test_a_reviewer_still_running_does_not_prove_the_review(self):
         self.agent('orchestra:reviewer', {'type': 'assistant', 'message': {'stop_reason': 'tool_use'}})
@@ -68,5 +92,5 @@ class ReviewProofTest(Repo):
 
     def test_an_unreadable_transcript_never_blocks(self):
         self.agent('orchestra:reviewer', END)
-        (self.project / 'other' / 'subagents' / 'workflows' / 'w1' / 'agent-a1.meta.json').write_text('{not json')
+        (self.project / SESSION / 'subagents' / 'workflows' / 'w1' / 'agent-a1.meta.json').write_text('{not json')
         self.assertIsNone(self.stop_with(REVIEWED))
