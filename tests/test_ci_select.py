@@ -1,5 +1,5 @@
 """ci.py select, canary and ratchet: pure decisions through the CLI in scratch git repos with tiny real unittest files."""
-import json, os, subprocess, sys, tempfile, unittest
+import fnmatch, json, os, re, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 from tests.support import ROOT, git, make_repo
@@ -139,6 +139,22 @@ class Canary(Scratch):
         self.assertEqual(r.returncode, 1, r.stdout)
         self.assertIn('FAIL unmapped_forces_full', r.stdout)
 
+    def test_fails_when_the_test_command_is_broken_so_the_expected_test_never_ran(self):
+        self.write('.orchestra/ci-select.json', json.dumps({**CONF, 'cmds': {'unit': sys.executable + ' -m no_such_module_at_all {modules}'}}))
+        git(self.repo, 'commit', '-q', '-am', 'broken command')
+        r = ci(self.repo, 'canary')
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('FAIL expected_test_passes_clean', r.stdout)
+
+    def test_fails_when_the_expected_test_does_not_import_the_mutated_file(self):
+        conf = {**CONF, 'owners': [{'src': 'lib/engine.py', 'tests': ['tests/test_util.py']}], 'canary': {'file': 'lib/engine.py', 'expect': 'tests/test_util.py'}}
+        self.write('.orchestra/ci-select.json', json.dumps(conf))
+        git(self.repo, 'commit', '-q', '-am', 'test that does not import the file')
+        r = ci(self.repo, 'canary')
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('FAIL expected_test_fails', r.stdout)
+        self.assertIn('PASS expected_test_passes_clean', r.stdout)
+
 
 class Ratchet(Scratch):
     def add_tests(self, lines):
@@ -166,6 +182,30 @@ class Ratchet(Scratch):
         self.assertEqual(ci(self.repo, 'ratchet').returncode, 1)
         self.write('.orchestra/test-lines/feature.txt', '10\n')
         self.assertEqual(ci(self.repo, 'ratchet').returncode, 0)
+
+
+class RepoOwners(unittest.TestCase):
+    """The repo's own .orchestra/ci-select.json: a change to a CI or gate script selects every test that drives it."""
+    REPO = ROOT.parents[1]
+    OWNERS = json.loads((REPO / '.orchestra/ci-select.json').read_text())['owners']
+    SCRIPTS = sorted(p.stem for p in (ROOT / 'scripts').glob('*.py') if re.match(r'(ci|ci_\w+|check|gate\w*)$', p.stem))
+
+    def selected_for(self, stem):
+        path = 'plugins/orchestra/scripts/%s.py' % stem
+        return {t for r in self.OWNERS if fnmatch.fnmatchcase(path, r['src']) for t in r['tests']}
+
+    def test_every_ci_and_gate_script_has_an_owner_entry_or_a_sibling_test(self):
+        self.assertIn('ci_audit', self.SCRIPTS)
+        for stem in self.SCRIPTS:
+            with self.subTest(stem):
+                self.assertTrue(self.selected_for(stem) or (self.REPO / ('tests/test_%s.py' % stem)).is_file(), stem)
+
+    def test_every_test_that_drives_a_script_is_selected_when_the_script_changes(self):
+        for stem in self.SCRIPTS:
+            drivers = {'tests/' + t.name for t in (self.REPO / 'tests').glob('test_*.py') if t.name != 'test_layout.py'
+                       and re.search(r'(?<![\w/])%s\.py\b|^\s*(import|from) %s\b|^import .*\b%s\b' % (stem, stem, stem), t.read_text(), re.M)}
+            with self.subTest(stem):
+                self.assertEqual(sorted(drivers - self.selected_for(stem)), [])
 
 
 if __name__ == '__main__':

@@ -1,5 +1,5 @@
-"""ci_canary.py: prove the selector can still fail. `ci.py canary` works in a temp clone of HEAD: (a) one mutated line in
-canary.file must select canary.expect, and that test must exit non-zero; (b) an unmapped new file must force a full run.
+"""ci_canary.py: prove the selector can still fail. `ci.py canary` works in a temp clone of HEAD: (a) canary.expect must pass on the clean clone, then one mutated line in
+canary.file must select it and make it exit non-zero; (b) an unmapped new file must force a full run.
 Logs kind 'canary' to runs.jsonl; exit 0 when both hold, 1 when either does not, 2 for a missing config."""
 import os, shlex, subprocess, sys, tempfile, time
 from datetime import datetime, timezone
@@ -26,12 +26,15 @@ def check(root, conf, tmp):
     subprocess.run(['git', 'clone', '-q', '--no-hardlinks', str(root), str(clone)], check=True, capture_output=True)
     git('checkout', '-q', '--detach', git('rev-parse', 'HEAD', cwd=root), cwd=clone)
     file, expect = conf['canary']['file'], conf['canary']['expect']
+    clean = run_expect(clone, conf, expect)  # a test that cannot pass on the clean clone proves nothing when it fails later
+    results = {'expected_test_passes_clean': clean == 0}
+    git('clean', '-fdq', cwd=clone)  # the clean run's bytecode must not look like an unmapped new file
     with open(clone / file, 'a') as f:
         f.write('\n' + conf['canary'].get('line', MUTATION) + '\n')
     plan = ci_select.decide(clone, 'HEAD')
     selected = plan['mode'] == 'select' and expect in plan['tests']
-    code = run_expect(clone, conf, expect) if selected else None
-    results = {'mutation_selects_expected': selected, 'expected_test_fails': bool(code)}
+    code = run_expect(clone, conf, expect) if selected and clean == 0 else None
+    results.update({'mutation_selects_expected': selected, 'expected_test_fails': bool(code)})
     git('checkout', '-q', '--', file, cwd=clone)
     (clone / UNMAPPED).write_text('x\n')
     results['unmapped_forces_full'] = ci_select.decide(clone, 'HEAD')['mode'] == 'full'
