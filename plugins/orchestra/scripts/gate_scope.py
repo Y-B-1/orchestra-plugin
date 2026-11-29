@@ -62,7 +62,10 @@ def e2e_scoped(cmd, cwd=None):
 
 
 def runner_words(words):
-    """The words from the runner name on: npx, bunx, pnpm exec/dlx and their options are dropped, and an @version suffix too."""
+    """The words from `e2e run` on, after any wrapper, npx, bunx or pnpm prefix and an @version suffix; else from the runner name on."""
+    for i, w in enumerate(words[:-1]):
+        if w.split('@')[0] == 'e2e' and words[i + 1] == 'run':
+            return ['e2e'] + words[i + 1:]
     if words[:1] in (['npx'], ['bunx']):
         words = words[1:]
     elif words[:1] == ['pnpm'] and words[1:2] in (['exec'], ['dlx']):
