@@ -3,6 +3,7 @@ import json, os, stat, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 from tests.support import LEAN, git, make_repo
+import e2e_checks
 
 REPORT = json.dumps({'run': {'results': [{'selected': True}] * 3}})
 SCOPED = ['e2e', 'run', '--changed-since', 'origin/main']
@@ -64,6 +65,26 @@ class GateWrapperTest(unittest.TestCase):
         r = self.run_scoped('', wrapped=False)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertNotIn('wrapper', r.stderr)
+
+
+class FreshReportTest(unittest.TestCase):
+    """Linux stamps a file's mtime from a clock a few milliseconds behind time.time(), so a report written right after the run started can look older than `since`."""
+
+    def report_aged(self, seconds_before_since):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        report, since = Path(d.name) / 'report.json', 1_000_000.0
+        report.write_text(REPORT)
+        os.utime(report, (since - seconds_before_since, since - seconds_before_since))
+        os.environ['ORCHESTRA_REPORT_DIR'] = d.name
+        self.addCleanup(os.environ.pop, 'ORCHESTRA_REPORT_DIR', None)
+        return e2e_checks.fresh_report(['e2e', 'run'], d.name, since)
+
+    def test_a_report_stamped_a_few_milliseconds_early_counts_as_fresh(self):
+        self.assertIsNotNone(self.report_aged(0.003))
+
+    def test_a_report_from_an_earlier_run_still_counts_as_stale(self):
+        self.assertIsNone(self.report_aged(2.0))
 
 
 if __name__ == '__main__':

@@ -55,12 +55,15 @@ def export_report_dir(base):
     Path(os.environ['ORCHESTRA_REPORT_DIR']).mkdir(parents=True, exist_ok=True)
 
 
+MTIME_SLACK = 0.05  # Linux stamps mtime from a coarse clock that can trail time.time() by a few milliseconds
+
+
 def fresh_report(words, cwd, since):
-    """The report.json written at or after since: $ORCHESTRA_REPORT_DIR's first, then the runner's own; None when neither is."""
+    """The report.json written at or after since (within MTIME_SLACK seconds): $ORCHESTRA_REPORT_DIR's first, then the runner's own; None when neither is."""
     here = os.environ.get('ORCHESTRA_REPORT_DIR')
     for report in (Path(here) / 'report.json' if here else None, report_file(words, cwd)):
         try:
-            if report and report.stat().st_mtime >= since:
+            if report and report.stat().st_mtime >= since - MTIME_SLACK:
                 return report
         except OSError:
             pass
