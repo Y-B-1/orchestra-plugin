@@ -140,6 +140,85 @@ class StopTest(Repo):
                 (self.repo / 'new.txt').write_text('a longer edit' + cwd)
                 self.assertEqual(self.stop(cwd=cwd)['decision'], 'block')
 
+    def test_editing_a_tracked_file_that_is_already_modified_counts_as_progress(self):
+        self.goal()
+        self.ledger('- [ ] A1: open\n')
+        (self.repo / 'tracked.txt').write_text('one\n')
+        git(self.repo, 'add', 'tracked.txt')
+        git(self.repo, 'commit', '-qm', 'add tracked.txt')
+        (self.repo / 'tracked.txt').write_text('two\n')  # modified, not committed
+        self.stop()
+        self.assertNotIn('decision', self.stop(stop_hook_active=True) or {})  # unchanged
+        (self.repo / 'tracked.txt').write_text('a different third version\n')  # edited again while still modified
+        self.assertEqual(self.stop()['decision'], 'block')
+
+    def test_editing_a_non_ascii_tracked_file_counts_as_progress(self):
+        self.goal()
+        self.ledger('- [ ] A1: open\n')
+        name = 'café.txt'
+        (self.repo / name).write_text('one\n')
+        git(self.repo, 'add', name)
+        git(self.repo, 'commit', '-qm', 'add a non-ASCII file')
+        (self.repo / name).write_text('two\n')  # modified, not committed
+        self.stop()
+        self.assertNotIn('decision', self.stop(stop_hook_active=True) or {})  # unchanged
+        (self.repo / name).write_text('a different third version\n')  # edited again while still modified
+        self.assertEqual(self.stop()['decision'], 'block')
+
+    def test_editing_a_non_ascii_untracked_file_counts_as_progress(self):
+        self.goal()
+        self.ledger('- [ ] A1: open\n')
+        name = 'naïve-new.txt'
+        (self.repo / name).write_text('two\n')
+        self.stop()
+        self.assertNotIn('decision', self.stop(stop_hook_active=True) or {})  # unchanged
+        (self.repo / name).write_text('a different third version\n')
+        self.assertEqual(self.stop()['decision'], 'block')
+
+    def test_editing_the_last_of_many_modified_files_counts_as_progress(self):
+        self.goal()
+        self.ledger('- [ ] A1: open\n')
+        names = [f'f{n:04d}.txt' for n in range(600)]
+        for name in names:
+            (self.repo / name).write_text('one\n')
+        git(self.repo, 'add', '.')
+        git(self.repo, 'commit', '-qm', 'many files')
+        for name in names:
+            (self.repo / name).write_text('two\n')  # all modified, none committed
+        self.stop()
+        self.assertNotIn('decision', self.stop(stop_hook_active=True) or {})  # unchanged
+        (self.repo / names[-1]).write_text('a different third version\n')  # the last name in sort order
+        self.assertEqual(self.stop()['decision'], 'block')
+
+    def test_a_commit_inside_an_already_modified_submodule_counts_as_progress(self):
+        self.goal()
+        self.ledger('- [ ] A1: open\n')
+        source = Path(self.enterContext(tempfile.TemporaryDirectory())) / 'sub'
+        source.mkdir()
+        git(source, 'init', '-q', '-b', 'main')
+        commits = []
+        for n in range(2):
+            (source / 'f.txt').write_text(f'{n}\n')
+            git(source, 'add', 'f.txt')
+            git(source, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', f'c{n}')
+            commits.append(git(source, 'rev-parse', 'HEAD'))
+        git(self.repo, '-c', 'protocol.file.allow=always', 'submodule', 'add', '-q', str(source), 'vendored')
+        git(self.repo, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'add the submodule')
+        git(self.repo / 'vendored', 'checkout', '-q', commits[0])  # the pointer now differs from HEAD
+        self.stop()
+        self.assertNotIn('decision', self.stop(stop_hook_active=True) or {})  # unchanged
+        git(self.repo / 'vendored', '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'more')
+        self.assertEqual(self.stop()['decision'], 'block')
+
+    def test_editing_an_untracked_file_whose_name_starts_with_a_space_counts_as_progress(self):
+        self.goal()
+        self.ledger('- [ ] A1: open\n')
+        (self.repo / ' lead.txt').write_text('two\n')  # sorts first, so the first name of the list
+        self.stop()
+        self.assertNotIn('decision', self.stop(stop_hook_active=True) or {})  # unchanged
+        (self.repo / ' lead.txt').write_text('a different third version\n')
+        self.assertEqual(self.stop()['decision'], 'block')
+
     def test_a_turn_that_ends_with_a_question_is_told_to_decide(self):
         self.goal()
         self.ledger('- [ ] A1: open\n')
@@ -481,6 +560,19 @@ class Owns(RepoCase):
             r = self.owns(*args, cwd=cwd)
             self.assertEqual(r.returncode, 2, args)
             self.assertIn('owns:', r.stderr)
+
+
+class RepositoryPathsTest(RepoCase):
+    def test_inside_the_git_folder_the_common_dir_is_still_found(self):
+        common, root = lean.repository_paths(str(self.repo / '.git'))
+        self.assertEqual(Path(common).resolve(), (self.repo / '.git').resolve())
+        self.assertEqual(root, '')
+
+    def test_a_folder_that_became_a_repository_is_found_after_the_first_look(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.assertEqual(lean.repository_paths(str(folder)), ('', ''))
+        git(folder, 'init', '-q')
+        self.assertEqual(Path(lean.repository_paths(str(folder))[0]).resolve(), (folder / '.git').resolve())
 
 
 if __name__ == '__main__':
