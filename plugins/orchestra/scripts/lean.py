@@ -38,12 +38,32 @@ DIRTY = re.compile(r'dirty at start: *([^|\n]*)')
 SESSION_ENV = 'CLAUDE_CODE_SESSION_ID'
 
 
-def git(*args, cwd=None):
+def git(*args, cwd=None, strip=True):
     try:
         p = subprocess.run(['git', *args], cwd=cwd, capture_output=True, text=True, errors='replace')
     except OSError:  # a cwd that no longer exists, or no git
         return ''
-    return p.stdout.strip() if p.returncode == 0 else ''
+    if p.returncode != 0:
+        return ''
+    return p.stdout.strip() if strip else p.stdout
+
+_REPOSITORIES = {}
+
+
+def repository_paths(cwd):
+    """(git common dir, top-level folder) of the repository at cwd, one Git call, kept for the life of the process
+    once a repository is found: a hook is one short process, and the Stop path asks for these several times. A folder
+    that is not a repository yet is not kept, so a later `git init` is seen. Inside the .git folder there is no
+    top-level folder, and Git then fails the whole call, so the common dir is asked for alone."""
+    if cwd in _REPOSITORIES:
+        return _REPOSITORIES[cwd]
+    lines = git('rev-parse', '--path-format=absolute', '--git-common-dir', '--show-toplevel', cwd=cwd).splitlines()
+    if not lines:
+        lines = git('rev-parse', '--path-format=absolute', '--git-common-dir', cwd=cwd).splitlines()
+    found = (lines[0] if lines else '', lines[1] if len(lines) > 1 else '')
+    if found[0]:
+        _REPOSITORIES[cwd] = found
+    return found
 
 
 def state_dir(cwd=None, session=None, create=False):
@@ -52,10 +72,10 @@ def state_dir(cwd=None, session=None, create=False):
     session = session or os.environ.get(SESSION_ENV) or ''
     session = re.sub(r'[^A-Za-z0-9._-]', '', session)
     rel = Path('sessions') / session if session else Path()
-    common = git('rev-parse', '--path-format=absolute', '--git-common-dir', cwd=cwd)
+    common, root = repository_paths(str(Path(cwd or os.getcwd()).resolve()))
     base = (Path(common) / 'orchestra' if common else Path(cwd or os.getcwd()) / '.orchestra') / rel
     if common and not any((base / n).exists() for n in ('asks.md', 'goal.json')):
-        old = Path(git('rev-parse', '--show-toplevel', cwd=cwd) or '.') / '.orchestra' / rel
+        old = Path(root or '.') / '.orchestra' / rel
         if any((old / n).exists() for n in ('asks.md', 'goal.json')):
             return old
     if create:
@@ -198,16 +218,29 @@ def worker_running(event):
 
 def progress(cwd, session, missing):
     """A fingerprint of the work: what is missing, HEAD, the working tree and the ledger. Equal means nothing moved."""
-    root = git('rev-parse', '--show-toplevel', cwd=cwd)
+    root = repository_paths(str(Path(cwd or os.getcwd()).resolve()))[1]
     untracked = []
-    for name in git('ls-files', '--others', '--exclude-standard', cwd=root or cwd).splitlines()[:500]:
+    for name in git('ls-files', '-z', '--others', '--exclude-standard', cwd=root or cwd, strip=False).split('\0'):
+        if not name:
+            continue
         try:
             st = (Path(root) / name).stat()
             untracked.append(f'{name} {st.st_size} {st.st_mtime_ns}')
         except OSError:
             pass
+    changed = []
+    # --raw -z prints ':modes shas status' then the name. A modified submodule shows no new sha there, and its folder's
+    # size and time do not move when a commit lands inside it, so its checked-out commit is read from `submodule status`.
+    raw = git('diff', '--raw', '--no-renames', '-z', 'HEAD', cwd=root or cwd, strip=False).split('\0')
+    for meta, name in zip(raw[0::2], raw[1::2]):
+        try:
+            st = (Path(root) / name).stat()
+            changed.append(f'{meta} {name}:{st.st_size}:{st.st_mtime_ns}')
+        except OSError:
+            changed.append(f'{meta} {name}')  # deleted
+    submodules = git('submodule', 'status', cwd=root or cwd) if any('160000' in m.split()[:2] for m in raw[0::2]) else ''
     parts = [repr(missing), git('rev-parse', 'HEAD', cwd=cwd), git('status', '--porcelain', cwd=cwd),
-             git('diff', 'HEAD', cwd=cwd), '\n'.join(untracked), ledger_text(cwd, session)]
+             '\n'.join(changed), submodules, '\n'.join(untracked), ledger_text(cwd, session)]
     return hashlib.sha256('\0'.join(parts).encode()).hexdigest()
 
 
