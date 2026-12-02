@@ -1,0 +1,33 @@
+# 5. Review after the units land
+
+When every unit has landed, in this order and as parallel as it allows (reviewers and repairs are `agent()` calls in a Workflow):
+1. Commit everything, your own unit included. Run `python3 <plugin>/scripts/lean.py check --base <base sha>` once (a few seconds). Then start the review at once, in one Workflow, and write `- [>] review: round 1` in the ledger. Under about 300 changed lines: one `orchestra:reviewer-light`. Larger: split the changed files into 2 or 3 groups by area, one `orchestra:reviewer` (Opus) each, which reads the rest of the diff only for the seams. When the scan lists size, test-weakened, self-mock, test-count or rules items, add one `orchestra:reviewer-standards` with that output and the paths of every standards document (AGENTS.md including nested ones for the touched folders, CONTRIBUTING, lint and type config). Name in each review brief every lens the diff shows a risk for: types (a new type, interface or optional field, or a new `any`, `as` or `!`), boundaries (input parsing, jobs, retries, webhooks, migrations, or any diff that moves, splits or adds an import between modules), blast-radius (a changed export, shared module or wire format), data-migration (a stored shape or schema, a backfill), api-contract (a public endpoint, event or file format), architecture-depth (a new, moved or merged module or layer), cleanliness (every diff), correctness (any logic), accessibility (UI), performance (queries, loops, long lists), measurement (a claimed number), visual (only with screenshot paths in the brief), security (sensitive or secret items; name `orchestra:security-audit` in that brief) and tests (test-weakened or self-mock items). Each review brief holds the base sha, the ledger (its ask and `rule:` lines are the spec), the user's prompt in their words, the scan output, the files of its area, and each builder's red and green test lines, never its report or reasoning; reviewers do not rerun the scan or the project checks.
+2. While the reviewers work, do test hygiene and write the docs (not release documents: step 4), commit them, then run the test gate (§6) on that head: the one full run. The files hygiene touches join the re-review of step 4 (round 1 came back clean: one `orchestra:reviewer-light` on that diff). When the full run takes more than about 3 minutes, give it to `orchestra:operator` (Haiku) in the review Workflow instead, with the `lean.py` path and the gate command in its brief.
+3. When the review returns findings, follow `references/repair.md`. Fix every real finding a user or maintainer would hit, notes included when the fix is small; do not leave it for later. Fix a few small ones yourself if appropriate. On a diff over about 800 lines, `orchestra:builder-cleanup` (Haiku) does the hygiene pass in your place, after the repairs have landed, so its check runs see a settled tree.
+If no independent reviewer can run, report BLOCKED: independent review. Never count your own review or green checks as the verdict.
+4. Follow the re-review and escalation cycle in `references/repair.md`. Use the reviewer agent that raised the finding; include cleanup files and run `gate unit --scoped` on the files the repair touched while it works (never a second full run), so the record binds to the final tree. For the Opus repair use `agentType: "orchestra:builder"`. List new notes in the final message instead of starting another round. When the review is clean, mark the ledger: `- [x] review: clean`. Then write the release documents (changelog, release notes, coverage tables) from the diff, never from builder reports (in 3.6.0 a docs unit wrote three false claims from reports); they join one light re-review.
+5. Follow "Retro before the push" in `references/finish.md`. Prefer a lint, script or scan rule over a sentence. Mark `- [x] retro`.
+
+Before the final message, compare it with the ledger: never report done while a line is open, and name each thing left. Remove what you created and no longer need (scratch files, debug flags, worktrees, branches, test data).
+
+## 6. Test hygiene
+
+Keep tests few, fast and behavior-level. In the tests the diff added or touched (list suite-wide debt in the final message; do not edit it):
+- remove duplicate tests and tests of implementation details or mocks;
+- delete or fix every skipped test; no stale skip reasons;
+- replace brittle snapshots of markup with a behavior assertion;
+- remove lint suppressions without a reason, or fix the code;
+- a failing test is fixed (code or test), never silenced or excepted;
+- every new module gets the smallest test that proves its behavior; in a repo with no test runner, add none: prove it with the closest executable check and name the missing test seam in the final message;
+- in a repo with the e2e runner, the e2e tests the diff added or touched use the runner's filters and scoped runs (`<plugin>/skills/verify/references/e2e.md`), carry no skip, only or sleep, and one test covers one behavior;
+- on every diff, remove slop per `<plugin>/skills/build/references/cleanup.md` "Slop to remove": comments that restate the code, defensive checks on trusted paths, casts that only silence types.
+Use fast native tools if the repo already has them (oxlint, tsgo); never add tools unasked. If the repo already has tsc-rs, tsrs or tsgo, use it for the full typecheck; these are compiler ports with no test runner and no changed-file scoping.
+
+### The test gate (before every push)
+Unit tests run in full once per PR; every later run is scoped. Write each command out in full: `python3 <plugin>/scripts/lean.py gate ...` (shell variables do not last between Bash calls).
+- `gate unit --full -- CMD` is the one full run. Chain every CI check step into that one call: `gate unit --full -- sh -c 'npm run typecheck && npm run lint && npm test && npm run build'`. A second `--full` exits 3.
+- `gate unit --scoped -- CMD` for every other run, on the files a repair touched (`vitest related <files>`, `jest --findRelatedTests`, `pytest <paths>`, `go test <pkgs>`).
+- `gate e2e -- CMD` for e2e, always scoped (`e2e run --changed-since <base>`), once on the final head after the review is clean, never per repair round. A full e2e run only when the owner asks (`ORCHESTRA_E2E_FULL=1`). Rules: `<plugin>/skills/verify/references/e2e.md`.
+- A repo with no runner and no recorded run: `gate skip unit|e2e REASON`. A repo with an e2e config runs e2e scoped and cannot skip it (`skills/verify/references/e2e.md`).
+- Before the push, `gate status` must exit 0. A commit after a green run voids it: rerun scoped.
+- Tests stay lean: `orchestra:test-quality`, "Lean tests".
