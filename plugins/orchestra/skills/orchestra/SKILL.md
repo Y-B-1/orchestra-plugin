@@ -116,13 +116,10 @@ Each builder checks its own work against its ask before it reports. Put these fi
 When every unit has landed, read `references/review.md`.
 If the review returns findings, follow `references/repair.md`.
 
-## 7. The Fable point of view (optional, one at a time)
+## 7. The Fable point of view
 
-`orchestra:critic-fable` is the critic on Fable: a third point of view that judges the work and redirects it, so the cheaper agents build from its findings. Use it only where a wrong direction is expensive, at most once at the start and once at the end of a run:
-- Start: a planned ask whose shape is a real choice, or a hard-to-reverse change. It never holds the run: it is one `agent()` in the same Workflow as the first wave, and only the planned or risky units are chained on it (their briefs take its directions); every other unit starts at once. Give it the prompt, the ledger and your unit split.
-- End, after the review is clean: a diff over about 800 lines, a sensitive change, or the owner asks for it. Write `- [>] fable: end` in the ledger. Give it the prompt, the ledger and the base sha; send its corrections to one repair builder, have one `orchestra:reviewer-light` check that repair (both as `agent()` calls in a Workflow), then mark the line `[x]`.
-
-It ends with PROCEED or REDIRECT. Never more than one `orchestra:critic-fable` at a time: one Agent call, or one top-level `agent()` call in a Workflow script, never inside a loop, a fan-out or a helper function, and never a second one while the first runs. The hook denies the rest. If it cannot start (no Fable access, a usage limit, an error), send the same brief to `orchestra:critic` (Opus), which follows it and gives the same verdict, and go on. Skip it on a small run.
+Read `references/fable.md` for a planned ask whose shape is a real choice, or a hard-to-reverse change.
+After the review is clean, read it for a diff over about 800 lines or a sensitive change, or when the owner asks for it.
 
 ## 8. Finish
 
@@ -132,4 +129,4 @@ Before the final message, read `references/finish.md`. Final message: the user r
 
 ## /goal
 
-When the user sets a goal, the Stop hook keeps you working until every ledger line is `[x]` or `[~]`, the review line is `[x]`, `lean.py gate status` exits 0, the branch is pushed and a pull request is open (GitHub remote). Do not stop to ask; settle choices with `orchestra:decide` and write each as a `decision:` line in the ledger and in the final message. The ledger restatement is a decision line too. If only the owner can unblock you, run `lean.py goal stop REASON`.
+Under /goal, the Stop hook states the exit conditions. Settle choices without asking via `orchestra:decide` and record each choice and the ledger restatement as a `decision:` line in the ledger and final message. If only the owner can unblock you, run `lean.py goal stop REASON`.
