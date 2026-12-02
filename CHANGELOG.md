@@ -2,6 +2,17 @@
 
 Release 2.0.0 is described in docs/RELEASE-NOTES-2.0.0.md.
 
+## 3.7.1 — 2026-12-02
+
+A repair release from an audit that ran Orchestra the way it is used: long dictated prompts, local CI, delegated builders. See `docs/release-notes/v3.7.1.md`. Nothing is added to what Orchestra does; it removes weight and fixes what the audit reproduced.
+
+- **Fixed: the Stop hook's progress mark.** An untracked file whose name is not ASCII, or starts with a space, was not seen when it was edited again, so the hook went quiet while work moved. The mark now reads NUL-separated names, and the repository paths are asked of Git once per process, found from inside `.git`, and not cached for a folder that is not a repository yet.
+- **Fixed: local CI.** A plan that cannot be saved no longer turns a green `ci.py run --select` into exit 75, and a corrupt `timings.json` is rebuilt, not a crash in `run --full --remote`.
+- **Changed: smaller always-loaded text.** The `orchestra` skill is 33% smaller (29,919 to 20,172 bytes, 164 to 132 lines). The post-landing review loop, the Fable procedure and five rare router procedures now load from `references/review.md`, `fable.md` and `router.md` when the run needs them. `agents/builder.md` is 21% smaller and points at the skill that owns each rule.
+- **Fixed: skill text.** The cleanup timing now agrees between `build`, `cleanup.md` and the orchestra skill; `diagnose` names the plugin folder in a path; `ship` no longer tells the agent to wait on `gh pr checks --watch`; `verify` lists what the guard blocks.
+- **Fixed: README and AGENTS.** The unit count (no "3 to 6" rule), the hook list (SessionStart and Task), the release steps (a `## <version>` heading in this file), the `ci.py` subcommands (`log` and `shard` are not subcommands) and a stale ledger directive.
+- **Removed:** three old plan documents (`docs/PLAN-v2.2.md`, `PLAN-3.2.md`, `PLAN-3.3.md`) that nothing referenced, and the "3 to 6 units" line in `examples/global-CLAUDE.md`.
+
 ## 3.7.0 — 2026-11-30
 
 Local CI in any repository, three vendored skills and a first-time setup guide. See `docs/release-notes/v3.7.0.md` and `docs/setup.md`. No hosted CI, server or account is needed.
