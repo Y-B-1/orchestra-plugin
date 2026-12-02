@@ -27,6 +27,6 @@ description: "Load when a flow has many states and events (booking, payments, sy
 - Run the driver once end to end before you hand it over. An unrun driver is a draft.
 - Teardown kills only what you started, never by process name. It removes instances and scratch state, never the evidence.
 - Do not edit product code to make a driver pass. Commit a driver update apart from the product change. A flow that no longer behaves as the driver says is either stale driver (fix it) or a regression (report it).
-- Add no guard, block or confirmation step for this. Orchestra blocks only a merge into the default branch.
+- Add no guard, block or confirmation step for this. Orchestra blocks merging into the default branch, a second `critic-fable`, and an untyped agent during a run (plus its gate rules), not driver steps.
 
 Sources: pstack-claude@47c6f80 create-verification-skill, maintain-verification-skill, statechart, principle-prove-it-works; orchestra v2.15.3 operate gate and frontend rules.

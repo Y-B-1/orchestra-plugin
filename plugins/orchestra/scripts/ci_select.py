@@ -116,8 +116,11 @@ def save(root, result):
     common = Path(root, git('rev-parse', '--git-common-dir', cwd=root)).resolve() / 'orchestra/ci/plans'
     head = git('rev-parse', 'HEAD', cwd=root)
     if head:
-        common.mkdir(parents=True, exist_ok=True)
-        (common / (head + '.json')).write_text(json.dumps(result, indent=1, sort_keys=True))
+        try:
+            common.mkdir(parents=True, exist_ok=True)
+            (common / (head + '.json')).write_text(json.dumps(result, indent=1, sort_keys=True))
+        except OSError:
+            pass  # the saved plan is bookkeeping: failing to write it must not change a verdict
 
 
 def plan(root, stages, base=None):

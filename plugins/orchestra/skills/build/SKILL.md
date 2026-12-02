@@ -50,7 +50,7 @@ Use when a new internal API replaces an old one and no outside user needs the ol
 - If an outside caller may exist (published package, public endpoint), report BLOCKED.
 
 ## Cleanup mode
-Use after review, to remove what the diff made dead, duplicated, over-abstracted or sloppy (comments that restate code, dead code). When the brief names it, read `references/cleanup.md`.
+Use before the final re-review (during round 1 on smaller diffs, or after repairs land past ~800 lines) to strip dead, duplicated, over-abstracted or sloppy code. Read `references/cleanup.md`.
 
 ## Docs mode
 Use when the ask is documentation or a PR body. Read `references/docs.md`.

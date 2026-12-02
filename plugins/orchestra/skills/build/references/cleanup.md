@@ -1,6 +1,6 @@
 # Cleanup mode
 
-Use after review, to remove what the diff made dead, duplicated, over-abstracted or sloppy. The brief lists the paths and, when review ran, the findings. With no findings, the paths are the changed files. Edit those paths only. Source cleanup comes first; test hygiene is a separate step under `orchestra:test-quality`. Every run is scoped to the touched files (`gate unit --scoped`); the one full run belongs to the main session.
+Remove what the diff made dead, duplicated, over-abstracted or sloppy before the final re-review (in parallel with round 1 on smaller diffs, or after repairs land on diffs over ~800 lines). The brief lists the paths and, when review ran, the findings. With no findings, the paths are the changed files. Edit those paths only. Source cleanup comes first; test hygiene is a separate step under `orchestra:test-quality`. Every run is scoped to the touched files (`gate unit --scoped`); the one full run belongs to the main session.
 
 ## Procedure
 1. Read each cited finding (or each changed file) and the code around it. Start from the branch diff against the base: the base sha in your brief, else the PR's base branch, else the default branch. Uncommitted changes count.
