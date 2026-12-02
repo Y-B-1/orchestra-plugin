@@ -99,7 +99,7 @@ This file lists every skill in mattpocock/skills@59db609 and pstack@47c6f80 and 
 | principle-model-the-domain | EQUAL | agents/builder.md data shape rule; skills/decide/references/shapes.md | Builder agent file; section 3 decide row |
 | principle-never-block-on-the-human | EQUAL | skills/decide/SKILL.md Decide-and-log mode; commands/goal.md | Coordinator /goal section; section 3 decide row |
 | principle-outcome-oriented-execution | EQUAL | skills/large-work/SKILL.md Run in verifiable units | Section 3 large-work row |
-| principle-prove-it-works | EQUAL | skills/verify/SKILL.md Prove it works; skills/orchestra/references/finish.md Evidence; skills/test-quality/SKILL.md | Section 3 verify row; coordinator section 7 |
+| principle-prove-it-works | EQUAL | skills/verify/SKILL.md Prove it works; skills/orchestra/references/finish.md Evidence; skills/test-quality/SKILL.md | Section 3 verify row; `skills/orchestra/references/finish.md` Evidence |
 | principle-redesign-from-first-principles | EQUAL | skills/decide/references/shapes.md | Section 3 decide row |
 | principle-separate-before-serializing-shared-state | EQUAL | skills/orchestra/SKILL.md section 4 worktree rule; skills/large-work/SKILL.md Freeze the interface | Coordinator skill |
 | principle-sequence-verifiable-units | EQUAL | skills/large-work/SKILL.md Run in verifiable units; skills/ship/SKILL.md Make it easy to review | Section 3 large-work and ship rows |
