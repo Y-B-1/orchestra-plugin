@@ -44,7 +44,7 @@ This file lists every skill in mattpocock/skills@59db609 and pstack@47c6f80 and 
 | misc/migrate-to-shoehorn | EQUAL | skills/build/SKILL.md Lever mode (partial-data helpers in test files) | Section 4 builder-mechanical row |
 | in-progress/setup-ts-deep-modules | EQUAL | skills/build/SKILL.md Lever mode, module-boundary bullet | Section 4 row "Enforce module boundaries"; builder loads orchestra:build when the brief names a mode |
 | engineering/triage | EQUAL | skills/large-work/references/triage.md | Section 3 large-work row (triage issues or PRs) |
-| engineering/codebase-design | EQUAL | skills/review/references/architecture-depth.md; skills/plan/references/sketch.md; skills/large-work/references/spikes.md Candidate designs | Section 5 architecture-depth lens; planner Sketch mode |
+| engineering/codebase-design | EQUAL | skills/review/references/architecture-depth.md; skills/plan/references/sketch.md; skills/large-work/references/spikes.md Candidate designs | architecture-depth lens in `skills/orchestra/references/review.md`; planner Sketch mode |
 | engineering/wayfinder | EQUAL | skills/large-work/references/map.md | Section 3 large-work row; large-work Map before you cut |
 | engineering/diagnosing-bugs | BETTER | skills/diagnose/SKILL.md | Section 3 diagnose row |
 | productivity/teach | OUT OF SCOPE | Personal learning | |
@@ -61,12 +61,12 @@ This file lists every skill in mattpocock/skills@59db609 and pstack@47c6f80 and 
 | automate-me | OUT OF SCOPE | Authoring personal mode skills | |
 | babysit | EQUAL | skills/ship/SKILL.md Watch a PR until green, Red CI, Review comments, Merge conflicts | Section 3 ship row |
 | benchmark-checklist | EQUAL | skills/review/references/measurement.md | Section 3 measurement row; agents/builder.md |
-| blast-radius | EQUAL | skills/review/references/blast-radius.md | Section 3 blast-radius row; section 5 blast-radius lens |
+| blast-radius | EQUAL | skills/review/references/blast-radius.md | Section 3 blast-radius row; blast-radius lens in `skills/orchestra/references/review.md` |
 | bro | OUT OF SCOPE | Prose restatement | |
 | correct | EQUAL | skills/diagnose/references/correct.md | Section 3 correction row (diagnose correct mode) |
 | create-formal-verification-skill | OUT OF SCOPE | Formal verification | |
 | create-verification-skill | EQUAL | skills/verify/references/driver.md Build | Section 3 verify row (no way to run and drive the real app) |
-| deslop | EQUAL | skills/build/references/cleanup.md Slop to remove | Section 6, every diff; agents/builder-cleanup.md |
+| deslop | EQUAL | skills/build/references/cleanup.md Slop to remove | `skills/orchestra/references/review.md` (test hygiene), every diff; agents/builder-cleanup.md |
 | figure-it-out | EQUAL | skills/large-work/references/run-log.md | Section 3 large-work row |
 | fix-ci | BETTER | skills/ship/SKILL.md Red CI | Section 3 ship row |
 | fix-merge-conflicts | EQUAL | skills/ship/SKILL.md Merge conflicts | Section 3 ship row |
@@ -79,11 +79,11 @@ This file lists every skill in mattpocock/skills@59db609 and pstack@47c6f80 and 
 | maintain-formal-verification-skill | OUT OF SCOPE | Formal verification | |
 | maintain-verification-skill | EQUAL | skills/verify/references/driver.md Maintain | Section 3 verify row (a unit changes a flow the driver covers); verify Pick the part |
 | make-pr-easy-to-review | EQUAL | skills/ship/SKILL.md Make it easy to review; skills/ship/references/pr-body.md | Section 3 ship row |
-| no-comments | EQUAL | skills/build/references/cleanup.md Slop to remove; skills/review/references/cleanliness.md Comments | Section 6, every diff; agents/builder-cleanup.md; cleanliness lens |
+| no-comments | EQUAL | skills/build/references/cleanup.md Slop to remove; skills/review/references/cleanliness.md Comments | `skills/orchestra/references/review.md` (test hygiene), every diff; agents/builder-cleanup.md; cleanliness lens |
 | poteto-help | OUT OF SCOPE | Help for the source pack | |
 | poteto-mode | OUT OF SCOPE | Mode switch for the source pack | |
 | principle-attack-the-premise | EQUAL | skills/diagnose/SKILL.md Attack the premise | Section 3 diagnose row |
-| principle-boundary-discipline | EQUAL | skills/review/references/boundaries.md | Section 5 boundaries lens |
+| principle-boundary-discipline | EQUAL | skills/review/references/boundaries.md | boundaries lens in `skills/orchestra/references/review.md` |
 | principle-build-the-lever | EQUAL | skills/build/SKILL.md Lever mode; skills/large-work/SKILL.md Run in verifiable units | Section 4 builder-mechanical and Lever mode rows |
 | principle-encode-lessons-in-structure | EQUAL | skills/orchestra/SKILL.md Retro line; skills/orchestra/references/finish.md Make the next run easier | Coordinator skill |
 | principle-exhaust-the-design-space | EQUAL | skills/decide/references/shapes.md | Section 3 decide row |
@@ -93,9 +93,9 @@ This file lists every skill in mattpocock/skills@59db609 and pstack@47c6f80 and 
 | principle-foundational-thinking | EQUAL | skills/large-work/SKILL.md Freeze the interface | Section 3 large-work row |
 | principle-guard-the-context-window | EQUAL | agents/builder.md time cap; skills/large-work/SKILL.md Hand off | Builder agent file; section 3 large-work row |
 | principle-laziness-protocol | EQUAL | skills/build/SKILL.md All builders; agents/builder.md smallest change | Builder agent file |
-| principle-make-operations-idempotent | EQUAL | skills/review/references/boundaries.md Idempotency | Section 5 boundaries lens |
+| principle-make-operations-idempotent | EQUAL | skills/review/references/boundaries.md Idempotency | boundaries lens in `skills/orchestra/references/review.md` |
 | principle-migrate-callers-then-delete-legacy-apis | EQUAL | skills/build/SKILL.md Migrate mode | Section 4 Migrate mode row |
-| principle-minimize-reader-load | EQUAL | skills/review/references/architecture-depth.md Reader load | Section 5 architecture-depth lens |
+| principle-minimize-reader-load | EQUAL | skills/review/references/architecture-depth.md Reader load | architecture-depth lens in `skills/orchestra/references/review.md` |
 | principle-model-the-domain | EQUAL | agents/builder.md data shape rule; skills/decide/references/shapes.md | Builder agent file; section 3 decide row |
 | principle-never-block-on-the-human | EQUAL | skills/decide/SKILL.md Decide-and-log mode; commands/goal.md | Coordinator /goal section; section 3 decide row |
 | principle-outcome-oriented-execution | EQUAL | skills/large-work/SKILL.md Run in verifiable units | Section 3 large-work row |
@@ -103,9 +103,9 @@ This file lists every skill in mattpocock/skills@59db609 and pstack@47c6f80 and 
 | principle-redesign-from-first-principles | EQUAL | skills/decide/references/shapes.md | Section 3 decide row |
 | principle-separate-before-serializing-shared-state | EQUAL | skills/orchestra/SKILL.md section 4 worktree rule; skills/large-work/SKILL.md Freeze the interface | Coordinator skill |
 | principle-sequence-verifiable-units | EQUAL | skills/large-work/SKILL.md Run in verifiable units; skills/ship/SKILL.md Make it easy to review | Section 3 large-work and ship rows |
-| principle-subtract-before-you-add | EQUAL | skills/large-work/SKILL.md Freeze the interface; skills/build/references/cleanup.md | Section 3 large-work row; section 6 |
+| principle-subtract-before-you-add | EQUAL | skills/large-work/SKILL.md Freeze the interface; skills/build/references/cleanup.md | Section 3 large-work row; `skills/orchestra/references/review.md` (test hygiene) |
 | principle-test-behavior-not-implementation | BETTER | skills/test-quality/SKILL.md A test worth keeping | Section 3 test-quality row |
-| principle-type-system-discipline | EQUAL | skills/review/references/types.md | agents/builder.md typed code rule; section 5 types lens |
+| principle-type-system-discipline | EQUAL | skills/review/references/types.md | agents/builder.md typed code rule; types lens in `skills/orchestra/references/review.md` |
 | recall | OUT OF SCOPE | Personal recap; the in-run resume part is EQUAL in skills/large-work/references/handoff.md Resume | |
 | reflect | EQUAL | skills/orchestra/references/finish.md Retro on request | Section 3 retro row |
 | setup-pstack | OUT OF SCOPE | Setup for the source pack | |
@@ -119,7 +119,7 @@ This file lists every skill in mattpocock/skills@59db609 and pstack@47c6f80 and 
 | thermo-nuclear-code-quality-review | EQUAL | skills/review/references/cleanliness.md Growth, Code judo (blocking in a deep or thermo review) | Section 3 deep or thermo review row, cleanliness lens |
 | thermo-nuclear-review | EQUAL | skills/review/references/red-team.md | Section 3 deep review row, red-team lens |
 | thermos | EQUAL | skills/orchestra/SKILL.md deep review row | Section 3 deep review row |
-| typescript-best-practices | EQUAL | skills/review/references/types.md | agents/builder.md (read before adding a type, a parse or a cast); section 5 types lens |
+| typescript-best-practices | EQUAL | skills/review/references/types.md | agents/builder.md (read before adding a type, a union, a generic, a public interface or a cast); types lens in `skills/orchestra/references/review.md` |
 | unslop | OUT OF SCOPE | Prose style | |
 | what-did-i-get-done | OUT OF SCOPE | Personal recap | |
 | why | EQUAL | skills/investigate/SKILL.md Why mode | Section 3 how, where or why row |
@@ -234,7 +234,7 @@ Its own method: name the failure from traces, find the boundary, read the cost b
 | S7 | Verified short gists and restorable compression that keeps the path or URL (level 2). | Not built because Orchestra has no summarising layer; hand-offs are files (`handoff.md`). | none |
 | S8 | A flat one-line index, progressive disclosure; compact skill descriptions gain 19.0 points against 0.7 for comprehensive ones; nested indexes score worse (0.7479 to 0.3890) (level 3, from the review's cited studies). | Covered by `skills/orchestra/SKILL.md` section 3 (a flat table of situations and the skill each loads) and `tests/test_layout.py` (description length, "Load when"). The numbers are the review's, not measured on Orchestra. | none needed |
 | S9 | "Delegate" is itself a tool that needs a rule; the review reports a subagent harness scoring below a plain loop (level 3, LOCA-bench). | Covered by `skills/orchestra/SKILL.md` section 2 and its small-work rule (under about 50 changed lines, do it yourself) and the typed-agent rule of D2. | none needed |
-| S10 | Independent proposals before interaction: no shared scratchpad, no peer output in the prompt (level 4). | Covered for review by `skills/orchestra/SKILL.md` section 3, deep review row: two or three reviewers in one Workflow, each with its own scratch folder. | none needed |
+| S10 | Independent proposals before interaction: no shared scratchpad, no peer output in the prompt (level 4). | Covered for review by `skills/orchestra/references/router.md`, Deep review: two or three reviewers in one Workflow, each with its own scratch folder. | none needed |
 | S11 | Preassigned work, a single writer, a worktree per writer; the review quotes 63.3% in worktrees against 55.5% in a shared checkout (level 4). | Partly covered, with a different choice: builders share one checkout when their files are disjoint and a worktree is used only when two units must edit one file (`skills/orchestra/SKILL.md` section 4); `scripts/owns.py` checks ownership after the fact. The review's figure is one study; Orchestra's choice is unmeasured. | Experiment: shared checkout against worktree per unit on the benchmark tasks (`docs/BENCHMARK.md`); until it exists the file-ownership check is the guard. |
 | S12 | A different model family in the checking seat (level 6; the review quotes cross-model review 56.7% against 42.7% for same-model fresh review). | Partly covered: the deep-review row runs one reviewer on a different model size (`model: "sonnet"`); a different family is not available inside a native Claude session. | none in this edition; the optional provider edition owns it. |
 | S13 | The reviewer is assigned by the harness, and an author who can spawn its own reviewer is worth nothing (level 6, takeaways). | Covered by `scripts/review_proof.py`: the Stop hook needs a finished `orchestra:reviewer` agent transcript for the session before `- [x] review: clean` counts (`docs/hooks.md`). | none needed |
@@ -242,7 +242,7 @@ Its own method: name the failure from traces, find the boundary, read the cost b
 | S15 | A hidden grader or hidden probes the author cannot see (level 6; the review quotes 56% to 76%, AIRA2). | Not built because it needs probes written per task and costs a second set of tests; `docs/BENCHMARK.md` already uses hidden tests for the benchmark only. | Experiment first (two runs per arm at a few dollars each). |
 | S16 | A guard node outside the conversation (level 6; the review quotes attack success 17.6% to 1.75% with a utility drop from 47.7 to 42.7). | Covered in kind by `scripts/guard.py`, a PreToolUse hook that runs outside the model; deliberately small (its scope is a repository decision, not widened here). | none |
 | S17 | Log what each node saw and returned; the review quotes agent-level attribution right 53.5% and step-level 14.2% (level 6). | Partly covered: `scripts/stats.py` prints time and tokens per agent type from transcripts (`docs/stats.md`); no per-node record of inputs. | Mechanical: extend `scripts/stats.py` with a transcript-path column; no prose. |
-| S18 | Effort rules written into the lead's prompt (one worker for a fact, two to four for a comparison, many for an open question) and chunk-and-reduce with a structured reduce (level 5; vendor system quoted at +90.2% over a single agent with about 15x tokens). | Covered in part: the small-work rule and 5-to-15-minute units (`skills/orchestra/SKILL.md` section 4); an area too big to read is split into read-only slices, one Workflow, and an empty slice is a gap, not a pass (section 3, survey row). | none |
+| S18 | Effort rules written into the lead's prompt (one worker for a fact, two to four for a comparison, many for an open question) and chunk-and-reduce with a structured reduce (level 5; vendor system quoted at +90.2% over a single agent with about 15x tokens). | Covered in part: the small-work rule and 5-to-15-minute units (`skills/orchestra/SKILL.md` section 4); an area too big to read is split into read-only slices, one Workflow, and an empty slice is a gap, not a pass (`skills/orchestra/references/router.md` Architecture survey). | none |
 | S19 | Run an equal-budget comparison against a single agent before shipping a team (level 4; the review quotes 0.418 single against 0.379-0.388 team at equal budget, arXiv 2604.02460). | Not built as a gate; `docs/BENCHMARK.md` compares Orchestra with plain Claude Code on time, cost and hidden tests and records tokens. | Experiment: add an equal-token single-agent arm to `bench/bench.py`. |
 | S20 | Router with measured per-task statistics (level 4); cheaper model after a first landed edit (level 7; the review notes a single large agent at 85% and $2.78 beat plan-then-execute at 84.6% and $3.18). | Partly covered: a fixed matrix (Haiku mechanical, Sonnet builder, Opus review) and per-type timings in `scripts/stats.py`. Not built: routing that learns from the stats, because the stats carry no quality score. | Experiment: add a quality score per agent type from benchmark runs first. |
 | S21 | Cache-aware brief ordering (level 7). | Rejected because the project measured it: sibling agents started within 1 s read about 5.2k cached tokens and write about 15k, so brief order cannot help (measured while preparing this release; the run is not recorded in this repository, so treat the figure as unverified here). | none |
