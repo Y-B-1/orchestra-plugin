@@ -61,6 +61,15 @@ class Shard(unittest.TestCase):
     def line(self):
         return [json.loads(x) for x in (self.common() / 'runs.jsonl').read_text().splitlines()][-1]
 
+    def test_a_corrupt_timings_file_is_rebuilt_not_a_crash(self):
+        self.config(['a.t', 'b.t'])
+        self.common().mkdir(parents=True, exist_ok=True)
+        (self.common() / 'timings.json').write_text('{not json')
+        r = self.ci()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        rebuilt = json.loads((self.common() / 'timings.json').read_text())
+        self.assertEqual(sorted(rebuilt), ['a.t', 'b.t'])
+
     def test_unset_runner_is_blocked_and_runs_nothing(self):
         self.config(['a.t'])
         env = {k: v for k, v in self.env.items() if k != 'ORCHESTRA_REMOTE_RUNNER'}

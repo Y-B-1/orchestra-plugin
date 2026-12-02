@@ -73,8 +73,18 @@ def phases(r):
     return max(0.0, ready - r['t0']), max(0.0, go - ready), max(0.0, r['t1'] - go)
 
 
+def read_timings(path):
+    """The saved per-file timings, or {} when the file is missing, unreadable or not the expected shape (it is rebuilt)."""
+    try:
+        data = json.loads(path.read_text())
+        return {f: v for f, v in data.items() if isinstance(v, dict) and isinstance(v.get('median'), (int, float))
+                and isinstance(v.get('samples'), list)}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
 def record_timings(path, shards, results):
-    old = json.loads(path.read_text()) if path.exists() else {}
+    old = read_timings(path)
     for files, r in zip(shards, results):
         seen = {f: float(s) for f, s in TIME_RE.findall(r['out'])}
         for f in files:
@@ -104,7 +114,7 @@ def run(root, common, header, snap=None, plan=partition):
         return 2
     files = sorted({p.relative_to(root).as_posix() for g in tests['inventory'] for p in root.glob(g) if p.is_file()})
     tpath = common / 'timings.json'
-    weights = {f: v['median'] for f, v in (json.loads(tpath.read_text()) if tpath.exists() else {}).items()}
+    weights = {f: v['median'] for f, v in read_timings(tpath).items()}
     shards = plan(files, weights, min(cap, len(files))) if files else []
     union_ok = bool(files) and sorted(f for s in shards for f in s) == files
     results, retried = [], False

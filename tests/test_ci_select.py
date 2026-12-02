@@ -117,6 +117,18 @@ class Selection(Scratch):
         self.assertEqual(json.loads((common / 'orchestra/ci/runs.jsonl').read_text())['selected'], {'n': 2, 'of': 2})
 
 
+    def test_an_unwritable_plans_folder_does_not_change_the_verdict(self):
+        self.reconfigure({**CONF, 'cmds': {'unit': 'echo ran {modules} > ran.txt'}})
+        self.write('lib/engine.py', 'X = 3\n')
+        common = Path(self.repo, git(self.repo, 'rev-parse', '--git-common-dir')).resolve()
+        plans = common / 'orchestra/ci/plans'
+        plans.parent.mkdir(parents=True, exist_ok=True)
+        plans.write_text('')  # a file where the folder should be: mkdir and the write both fail
+        r = ci(self.repo, 'run')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue((self.repo / 'ran.txt').exists(), 'the narrowed run still ran')
+
+
 class Canary(Scratch):
     def test_passes_when_the_selector_works_and_logs_a_canary_line(self):
         r = ci(self.repo, 'canary')
