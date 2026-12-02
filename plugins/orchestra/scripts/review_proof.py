@@ -5,9 +5,10 @@ unproven(cwd, session, ledger) returns None when the proof holds or cannot be ch
 Proof is either (a) a finished subagent (Task or Workflow) of THIS session whose agent-*.meta.json agentType starts
 with orchestra:reviewer, written after the branch's first commit and not ending in a BLOCKED verdict (it finished by
 ending its turn or by its StructuredOutput call), or (b) a ledger line "run: <taskId> review"
-(the delegate form of other hosts) plus a delegate_task call in a transcript of the project whose task starts with
-"Role: reviewer". Any error reading transcripts means no block: a hook must never wedge a session."""
+(the delegate form of other hosts) plus a delegate_task call in THIS session's transcript, no older than the branch's
+first commit, whose task starts with "Role: reviewer". Any error reading transcripts means no block: a hook must never wedge a session."""
 import json, os, re, subprocess
+from datetime import datetime
 from pathlib import Path
 
 REVIEWER = 'orchestra:reviewer'
@@ -77,19 +78,25 @@ def finished_reviewer(folder, since):
     return False
 
 
-def delegated_reviewer(project):
-    """True when a session transcript of the project holds a delegate_task call whose task starts with Role: reviewer."""
-    for f in project.glob('*.jsonl'):
-        for line in f.read_text(errors='replace').splitlines():
-            if 'delegate_task' not in line:
-                continue
-            row = json.loads(line)
-            content = (row.get('message') or {}).get('content') if isinstance(row, dict) else None
-            for block in content if isinstance(content, list) else []:
-                if isinstance(block, dict) and str(block.get('name', '')).endswith('delegate_task'):
-                    args = block.get('input')
-                    if any(isinstance(v, str) and v.lstrip().startswith('Role: reviewer')
-                           for v in (args.values() if isinstance(args, dict) else [])):
+def delegated_reviewer(transcript, since):
+    """True when this session's transcript holds a reviewer delegate call no older than SINCE."""
+    modified = transcript.stat().st_mtime
+    if modified < since:
+        return False
+    for line in transcript.read_text(errors='replace').splitlines():
+        if 'delegate_task' not in line:
+            continue
+        row = json.loads(line)
+        content = (row.get('message') or {}).get('content') if isinstance(row, dict) else None
+        for block in content if isinstance(content, list) else []:
+            if isinstance(block, dict) and str(block.get('name', '')).endswith('delegate_task'):
+                args = block.get('input')
+                if any(isinstance(v, str) and v.lstrip().startswith('Role: reviewer')
+                       for v in (args.values() if isinstance(args, dict) else [])):
+                    stamp = row.get('timestamp')
+                    when = (datetime.fromisoformat(stamp.replace('Z', '+00:00')).timestamp()
+                            if isinstance(stamp, str) else modified)
+                    if when >= since:
                         return True
     return False
 
@@ -98,9 +105,10 @@ def unproven(cwd, session, ledger):
     """MESSAGE when a review line stands with no reviewer evidence; None when proven or not checkable."""
     try:
         project = project_dir(session) if session else None
-        if project is None or finished_reviewer(project / session / 'subagents', branch_start(cwd, ledger)):
+        since = branch_start(cwd, ledger)
+        if project is None or finished_reviewer(project / session / 'subagents', since):
             return None
-        if RUN_LINE.search(ledger) and delegated_reviewer(project):
+        if RUN_LINE.search(ledger) and delegated_reviewer(project / (session + '.jsonl'), since):
             return None
     except (OSError, ValueError):
         return None
