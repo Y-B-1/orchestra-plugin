@@ -72,7 +72,7 @@ Pack asks into units, one builder each:
 - One unit per independent file group, as many at once as the Workflow runs. A unit should take a builder 5 to 15 minutes.
 - Things that are not files have one owner too: a dependency install or lockfile change, a migration, a port or long-running server, the build output. Do it yourself before dispatch, or give it to one unit the others depend on; any other builder that needs one reports it instead of running it.
 
-Pick the agent for each unit by its kind. Every `agent()` call names one of these types: an agent without a type inherits your model and breaks the cost matrix.
+Pick the agent for each unit by its kind. Name one of these types in every `agent()` call.
 
 | Unit | Agent |
 |---|---|
@@ -123,7 +123,7 @@ After the review is clean, read it for a diff over about 800 lines or a sensitiv
 
 ## 8. Finish
 
-Run `gate status` (§6 in `references/review.md`); it must exit 0. Push the branch and open a PR when the remote is GitHub (a plain git remote: push only; no remote: commit on the work branch and report the branch). Merging into the default branch is the one step only the owner takes. Deleting stale worktrees and branches you created is part of finishing.
+Run `gate status` (§6 in `references/review.md`); it must exit 0. Push the branch and open a PR when the remote is GitHub (a plain git remote: push only; no remote: commit on the work branch and report the branch). Leave default-branch merges to the owner. Deleting stale worktrees and branches you created is part of finishing.
 
 Before the final message, read `references/finish.md`. Final message: the user reads only your last message, so it stands alone; never write "see above". It opens with the calls that wait on the owner (the merge, each with your pick, its evidence and its risk). It holds the ledger as a short table (ask, status, one-line note), every answer the user asked for in full (a bug's cause, a choice you made, where something now lives), the check results, and the PR or branch.
 
