@@ -121,6 +121,15 @@ class ReviewProofTest(Repo):
         write(self.main, DELEGATE)
         self.assertIn('no reviewer evidence', self.stop_with(REVIEWED)['reason'])
 
+    def test_an_old_sessions_delegate_does_not_prove_a_new_branch_review(self):
+        write(self.project / 'old-session.jsonl', DELEGATE)
+        self.assertIn('no reviewer evidence', self.stop_with(REVIEWED + 'run: t1 review\n')['reason'])
+
+    def test_a_delegate_older_than_the_branch_does_not_prove_its_review(self):
+        old = {**DELEGATE, 'timestamp': '2000-01-01T00:00:00Z'}
+        write(self.main, old, {'type': 'user'})
+        self.assertIn('no reviewer evidence', self.stop_with(REVIEWED + 'run: t1 review\n')['reason'])
+
     def test_an_unreadable_transcript_never_blocks(self):
         self.agent('orchestra:reviewer', END)
         (self.project / SESSION / 'subagents' / 'workflows' / 'w1' / 'agent-a1.meta.json').write_text('{not json')
